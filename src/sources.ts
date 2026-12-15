@@ -73,7 +73,8 @@ export function configFrom(env: Env): Config {
     onchainBase: env.COINGECKO_ONCHAIN_BASE || "https://api.geckoterminal.com/api/v2",
     headers: { accept: "application/json" },
     sourceLabel: "CoinGecko onchain data (GeckoTerminal public API, no key)",
-    minIntervalMs: 500,
+    // The keyless API refuses short bursts (seen 2026-12-15: 5 quick calls, then 429s), so keep the old spacing.
+    minIntervalMs: 2100,
     perMinute: 25,
   };
 }

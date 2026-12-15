@@ -44,7 +44,7 @@ The engine (`src/radar/`) is **Akratos Exit Radar**, built for this hackathon as
 
 ## What you get from an audit
 
-- **Headline:** total hidden cost in USD, the number of swaps priced, and the volume-weighted average slippage in basis points.
+- **Headline:** total hidden cost in USD, the number of swaps priced, and the volume-weighted average slippage in % (computed in bps, 1 bps = 0.01%).
 - **Split** (for swaps that went through a single pool against SOL): what was **paid outside the pool** (protocol, creator and bot fees, tips) versus what was **lost inside the pool** (price impact and LP fee).
 - **Chart** of signed slippage per swap over time.
 - **By token** and **by route** (Jupiter, PumpSwap, pump.fun, Raydium, Meteora, Orca and others, detected from program ids).

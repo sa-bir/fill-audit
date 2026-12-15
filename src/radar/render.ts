@@ -256,8 +256,8 @@ export function renderSheet(sheet: RiskSheet): string {
   out.push(...refs.footer());
   out.push('');
   // The call to action follows the verdict: an Avoid is not an invitation to trade.
-  if (sheet.verdict.rating === 'Avoid') out.push(`The verdict above is Avoid. To look at the token in the Akratos bot (nothing is traded unless you sign): ${sheet.deepLink}`);
-  else out.push(`Trade it in the Akratos bot (your own wallet signs): ${sheet.deepLink}`);
+  if (sheet.verdict.rating === 'Avoid') out.push(`The verdict above is Avoid. To look at the token in the Akratos bot (nothing is traded unless you buy): ${sheet.deepLink}`);
+  else out.push(`Buy it from the token card in the Akratos bot: ${sheet.deepLink}`);
   out.push(DISCLAIMER);
   return `${out.join('\n')}\n`;
 }
@@ -381,7 +381,7 @@ export function renderList(view: ListView): string {
   out.push('');
   out.push(ATTRIBUTION);
   out.push(...refs.footer());
-  out.push(`Open a token in the Akratos bot (your own wallet signs): ${DEEP_LINK_PREFIX}<mint>`);
+  out.push(`Open a token card in the Akratos bot: ${DEEP_LINK_PREFIX}<mint>`);
   out.push(DISCLAIMER);
   return `${out.join('\n')}\n`;
 }

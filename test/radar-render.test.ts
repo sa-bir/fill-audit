@@ -335,11 +335,11 @@ describe('renderSheet', () => {
   it('does not invite to trade a token it rates Avoid', async () => {
     const sheet = await midSheet();
     const link = `https://t.me/agentakratos_bot?start=t_${MID}`;
-    expect(renderSheet(sheet)).toContain(`Trade it in the Akratos bot (your own wallet signs): ${link}`);
-    expect(renderSheet({ ...sheet, verdict: { ...sheet.verdict, rating: 'Caution' } })).toContain('Trade it in the Akratos bot');
+    expect(renderSheet(sheet)).toContain(`Buy it from the token card in the Akratos bot: ${link}`);
+    expect(renderSheet({ ...sheet, verdict: { ...sheet.verdict, rating: 'Caution' } })).toContain('Buy it from the token card in the Akratos bot');
     const avoid = renderSheet({ ...sheet, verdict: { ...sheet.verdict, rating: 'Avoid', reasons: ['No route at $200'] } });
-    expect(avoid).not.toContain('Trade it');
-    expect(avoid).toContain(`The verdict above is Avoid. To look at the token in the Akratos bot (nothing is traded unless you sign): ${link}`);
+    expect(avoid).not.toContain('Buy it');
+    expect(avoid).toContain(`The verdict above is Avoid. To look at the token in the Akratos bot (nothing is traded unless you buy): ${link}`);
   });
 
   it('cites no source for a round trip that was never asked of Jupiter', async () => {

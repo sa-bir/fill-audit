@@ -22,7 +22,7 @@ A pool's liquidity figure says how much money sits in it. It does not say what y
   - **Caution:** no Avoid, and any of these: the round trip loses more than 3%; one of six measure limits is crossed (GT Score under 50; top-10 holders over 50%; deepest pool's reserve under $50,000; deepest pool younger than 24 h; drawdown from the 24 h high over 50%; sells over 70% of the last hour's trades by count, or of the recent trades by volume); or data is missing for a hard check, the round trip or one of those measures.
   - **Tradable:** everything else: all six checks passed, the round trip was quoted and loses at most 3%, and every judged measure has data and is inside its limit.
   - It is one sample. A quote or a measure near its limit can land on the other side a minute later, and the verdict with it.
-- **Open in Akratos bot:** a link that opens the token in the Akratos Telegram bot (`t.me/agentakratos_bot?start=t_<mint>`), where the user's own wallet signs any trade. The link uses a start code the live bot already handled before this hackathon; nothing in the bot was changed.
+- **Open in Akratos bot:** a link that opens the token in the Akratos Telegram bot (`t.me/agentakratos_bot?start=t_<mint>`), where it can be bought from the token card. The link uses a start code the live bot already handled before this hackathon; nothing in the bot was changed.
 
 Measured live on 15 Dec 2026 (one moment each; a later quote can differ):
 

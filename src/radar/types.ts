@@ -250,7 +250,7 @@ export interface Trade {
 export const CALCULATION_LABEL = "Akratos's own calculation, not a CoinGecko field";
 /** Printed on every sheet (CoinGecko's attribution rule). */
 export const ATTRIBUTION = 'Data by Coingecko API';
-/** The live bot's deep link that opens the trade card of a mint; the user's own wallet signs there. */
+/** The live bot's deep link that opens the trade card of a mint; the user can buy from that card. */
 export const DEEP_LINK_PREFIX = 'https://t.me/agentakratos_bot?start=t_';
 
 /** The limits the engine judges by. All are Akratos's choices; the sheet states the ones it used. */

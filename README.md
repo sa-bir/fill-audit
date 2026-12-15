@@ -6,7 +6,7 @@ Memecoin traders see a chart price and pay something else. The gap is price impa
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon, track *Trading & Financial Markets*.
 
-**Live:** https://fill-audit.sabirweb3.workers.dev (paste a wallet, or try the sample links). Tried live on 2026-12-15: a 25-transaction audit takes about 20 s on a free CoinGecko Demo key. The Worker needs `SOLANA_RPC_URL` set to an RPC provider (the public mainnet RPC refuses Cloudflare Workers).
+**Live:** https://fill-audit.sabirweb3.workers.dev (paste a wallet, or try the sample links). Tried live on 2026-12-15: a 25-transaction audit took about 20 s on a free CoinGecko Demo key with the first version, which spaced CoinGecko calls 2.1 s apart. The current version batches pool lookups and runs calls in parallel under a per-minute budget; on the recorded wallets that is 26 s → 3 s in a simulated Demo run (see "Speed" below; not yet timed on the live site). The Worker needs `SOLANA_RPC_URL` set to an RPC provider (the public mainnet RPC refuses Cloudflare Workers).
 Built from 1 Dec 2026 for Long Tail. It is a new tool, separate from the Akratos Telegram bot.
 
 ## What you get
@@ -16,6 +16,8 @@ Built from 1 Dec 2026 for Long Tail. It is a new tool, separate from the Akratos
 - **Chart** of signed slippage per swap over time.
 - **By token** and **by route** (Jupiter, PumpSwap, pump.fun, Raydium, Meteora, Orca and others, detected from program ids).
 - **Every swap:** fill price, market price, the low–high range of that minute's candle (with a marker showing where the fill landed), slippage in bps, cost in USD, the part paid outside the pool, route, a confidence level, and a Solscan link. The three worst fills are highlighted.
+- **Where the cost came from:** a few short findings computed from the audit itself: how much of the cost was paid outside the pool, swaps that cost over 1% in pools under $50k liquidity (and their size as a share of the pool), the costliest route against the cheapest, the costliest token, fills worse than every trade in the same minute, and how much of the total rests on low-confidence prices. Facts about these swaps, not advice (`src/tips.ts`).
+- **Share:** a **Share on X** button with the audit's own headline ("This wallet's last 15 Solana swaps cost $114.60 in hidden slippage (+324 bps). Check yours: … via @coingecko_api"; "My … cost me" when the address came from Phantom) and a link `/?wallet=…&limit=…` that reopens the same audit. The page has OpenGraph/Twitter card tags and a 1200×630 image (`public/og.png`, drawn from `assets/og.svg`).
 - **Honest gaps:** swaps that cannot be priced say why and are never estimated. Fills more than 50% from market are shown but left out of totals. Every row carries a confidence level with its reasons.
 
 Two real wallets from the recorded test data show why this matters:
@@ -42,12 +44,33 @@ CoinGecko's onchain DEX data drives the product: without it there is no market p
 
 | Endpoint | Used for |
 |---|---|
-| `GET /onchain/networks/solana/tokens/{mint}/pools?page=1` | Find the token's pools. We prefer the pool the swap actually traded in (detected from the transaction), if CoinGecko lists it with at least $5k of liquidity. Otherwise we take the deepest pool against SOL/USDC/USDT. The pool's `reserve_in_usd` sets the confidence level. |
+| `GET /onchain/networks/solana/pools/multi/{addresses}` | One request (per 30 pools) for every pool the swaps actually traded in (detected from the transactions): liquidity, base/quote tokens, DEX. If a token's traded pool is listed with at least $5k of liquidity, it is the reference pool and the next endpoint is skipped. |
+| `GET /onchain/networks/solana/tokens/{mint}/pools?page=1` | Only for tokens whose traded pool is not found above: find the token's pools. We prefer the pool the swap actually traded in (detected from the transaction), if CoinGecko lists it with at least $5k of liquidity. Otherwise we take the deepest pool against SOL/USDC/USDT. The pool's `reserve_in_usd` sets the confidence level. |
 | `GET /onchain/networks/solana/pools/{pool}/ohlcv/minute?aggregate=1&before_timestamp=…&limit=…&currency=usd&token={mint}` | 1-minute USD candles for the token around every swap. One request covers all of a token's swaps that fall within 1,000 minutes. The close of the last candle before the swap's minute is the market price. That minute's own low and high form the "minute range". |
 | Same OHLCV endpoint on the Orca SOL/USDC pool `Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE` (`token=So111…112`) | SOL/USD at the same minute, to convert SOL legs to USD. |
 | Pool metadata in the OHLCV response (`meta.base` / `meta.quote`) | Token symbols. |
 
-Rate limits: the Demo plan allows about 30 calls per minute. The client spaces live calls 2.1 s apart, retries 429s with backoff, and caches responses with the Cloudflare Cache API. Candles that lie fully in the past are cached for a day, pool lists for an hour. A typical 25-transaction audit takes 6–12 CoinGecko calls.
+Rate limits: the Demo plan allows about 30 calls per minute. All CoinGecko calls of an audit go out in parallel through one sliding-window gate per API key (`RateGate` in `src/sources.ts`): at most 25 live calls in any 60 s on Demo or keyless (400 on Pro), at least 250 ms apart (500 ms keyless). The gate is shared by every audit running in the same Worker isolate, so two visitors at once do not double the rate. 429s are retried with backoff. Responses are kept in isolate memory (and in the Cloudflare Cache API, which only takes effect on a custom domain, not on `*.workers.dev`): candles that lie fully in the past for a day, pool lists for an hour. A typical 25-transaction audit takes 5–12 CoinGecko calls.
+
+### Speed
+
+Where the time went in the first version: almost all of it was the fixed 2.1 s gap between CoinGecko calls (11 calls ≈ 23 s), not Solana (25 `getTransaction` calls, 5 at a time on a private RPC, ~1–2 s). Now:
+
+- the traded pools of every token come from one `/pools/multi` call instead of one `/tokens/{mint}/pools` call per token (11 → 7 calls on the bot wallet, 14 → 12 on the Jupiter wallet, where one token's pool is not listed);
+- the SOL/USD candles and each token's candle windows are fetched in parallel within the per-minute budget instead of one after another (each window already covers all swaps within 1,000 minutes, so no call is spent twice);
+- the page streams progress (`stream=1`, newline-delimited JSON) so the visitor sees "Reading transactions 12/25", "CoinGecko requests 4/7".
+
+Measured offline on the two recorded wallets with Demo settings and 400 ms simulated latency per call: **26.4 s → 3.0 s** and **34.3 s → 4.9 s**. Same pools and the same numbers to the cent (checked field by field against the old code; only the pools' current liquidity differs). Not yet timed against the live Demo key: if CoinGecko throttles short bursts, the 429 retries add a few seconds.
+
+### Abuse and quota protection
+
+A new audit costs about 10 CoinGecko calls of a 10k/month Demo quota, so `/api/audit` is guarded in the Worker, without any storage binding:
+
+- **Result cache:** the same wallet and size audited in the last 5 minutes is answered from memory instantly, never counts against any limit, and says so on the page ("same audit from 40 s ago"). A second request for an audit that is still running joins it instead of starting another.
+- **Per visitor:** 6 new audits per 10 minutes per IP (`AUDIT_PER_IP_10MIN`). The 7th gets HTTP 429 with `Retry-After` and a plain message: how long to wait, and that cached audits and the recorded sample still work.
+- **Per isolate:** 60 new audits per hour (`AUDIT_PER_HOUR`), so a burst of visitors cannot drain the month's quota.
+
+These counters live in the Worker isolate's memory. Cloudflare reuses an isolate for many requests, which is enough to stop one visitor hammering the page, but it is not a global guarantee: requests landing in another data center or a fresh isolate start from zero. A KV namespace or a Durable Object would make it global; neither is needed for a demo.
 
 Attribution: "Data by CoinGecko", linking to https://www.coingecko.com/en/api, appears in the header, under the swap table and in the footer.
 
@@ -87,7 +110,7 @@ Requirements: Node 20+, a Cloudflare account for deploying (not needed to run th
 
 ```bash
 npm install
-npm test                      # 15 tests: parser, pricing math, two full audits replayed from recorded mainnet data
+npm test                      # 27 tests: parser, pricing math, full audits replayed from recorded mainnet data, request plan, tips, rate gate, Worker limits/cache/streaming
 npm run typecheck
 
 # Local server (http://localhost:8787):
@@ -108,7 +131,7 @@ npx wrangler secret put SOLANA_RPC_URL        # recommended: a free Helius/Quick
 npx wrangler deploy
 ```
 
-API: `GET /api/audit?wallet=<address>&limit=25|50` returns the full JSON report. `GET /api/health` shows which data source and RPC host are configured, never keys. `/?sample=1` shows a recorded real report, for demos when the APIs are rate-limited. `/?wallet=<address>` runs an audit directly.
+API: `GET /api/audit?wallet=<address>&limit=25|50` returns the full JSON report (with `cache: {hit, ageSec}` when it came from the 5-minute cache, and `tips`). Add `&stream=1` for newline-delimited JSON: `{"type":"progress","stage":…,"done":…,"total":…}` lines, then one `{"type":"report"}` or `{"type":"error"}` line. HTTP 429 with `Retry-After` when a visitor is over the limit. `GET /api/health` shows which data source and RPC host are configured, never keys. `/?sample=1` shows a recorded real report, for demos when the APIs are rate-limited. `/?wallet=<address>` runs an audit directly.
 
 ### Settings (`.env.example`)
 
@@ -120,6 +143,8 @@ API: `GET /api/audit?wallet=<address>&limit=25|50` returns the full JSON report.
 | `SOLANA_RPC_URL` | `https://api.mainnet-beta.solana.com` | JSON-RPC endpoint. Keep it a secret if it contains a key. |
 | `SOL_USD_POOL` | Orca SOL/USDC `Czfq3x…44zE` | Pool used for SOL/USD per minute. |
 | `AUDIT_DEFAULT_LIMIT` | `25` | Signatures scanned when the request gives no `limit` (1–50). |
+| `AUDIT_PER_IP_10MIN` | `6` | New (uncached) audits one visitor may start per 10 minutes. |
+| `AUDIT_PER_HOUR` | `60` | New audits per hour per Worker isolate. |
 
 Keys are only ever Worker secrets or local `.dev.vars` (git-ignored). None are in this repository.
 
@@ -128,10 +153,13 @@ Keys are only ever Worker secrets or local `.dev.vars` (git-ignored). None are i
 ```
 src/parse.ts      transaction → swap (pure)
 src/price.ts      arrival price from candles, slippage math, request windows (pure)
-src/sources.ts    Solana RPC + CoinGecko clients (rate-limit spacing, retries), config from env
-src/audit.ts      the audit: fetch, parse, choose pools, price, totals, confidence
-src/index.ts      Cloudflare Worker: /api/audit, /api/health, static assets
-public/           page (HTML/CSS/vanilla JS), recorded sample report
+src/sources.ts    Solana RPC + CoinGecko clients (shared per-minute rate gate, retries), config from env
+src/audit.ts      the audit: fetch, parse, choose pools, price, totals, confidence, progress
+src/tips.ts       "where the cost came from" findings (pure)
+src/guard.ts      per-visitor limiter and 5-minute result cache (isolate memory)
+src/index.ts      Cloudflare Worker: /api/audit (limits, cache, streaming), /api/health, static assets
+public/           page (HTML/CSS/vanilla JS), recorded sample report, og.png, favicon
+assets/og.svg     source of public/og.png
 scripts/audit.ts  CLI over curl; --record writes test fixtures, --replay runs offline
 test/             vitest suites + fixtures recorded from mainnet on 2026-12-15
 ```
@@ -143,6 +171,7 @@ test/             vitest suites + fixtures recorded from mainnet on 2026-12-15
 - **Pool choice.** When CoinGecko does not list the pool you used, the token is priced on its deepest SOL/stable pool (noted on the row). Very new pump.fun tokens may have no candles: those rows are "not priced".
 - **Only simple swaps.** One token against SOL/USDC/USDT, or one token for another. Multi-token transactions, LP actions and transfers are skipped with a reason. USDC and USDT are taken at $1.
 - **Outside-pool split** only covers single-hop swaps against SOL whose pool token movement matches the wallet's exactly. Multi-hop routes show "–".
+- **Limits are per isolate** (see "Abuse and quota protection"), not global.
 - **Rate limits.** The public Solana RPC throttles `getTransaction` heavily, so use your own RPC URL. A Workers Free plan allows 50 outbound requests per invocation, which fits `limit=25`; `limit=50` needs Workers Paid or a smaller limit.
 - History is the last 25/50 signatures of the address, so very active wallets cover only the last hours.
 - Not financial advice. Fill Audit only reads public data and never asks for a signature.

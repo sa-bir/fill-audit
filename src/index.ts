@@ -1,12 +1,22 @@
-// Cloudflare Worker: serves the static page (assets/) and GET /api/audit?wallet=...&limit=...
+// Cloudflare Worker: serves the static page (assets/) and GET /api/audit?wallet=...&limit=...[&stream=1]
 
-import { isWallet, runAudit } from "./audit";
+import { isWallet, runAudit, type Progress, type Report } from "./audit";
+import { ResultCache, WindowLimiter } from "./guard";
 import { configFrom, type Env as SourceEnv, type Http } from "./sources";
 
 interface Env extends SourceEnv {
   ASSETS: Fetcher;
   AUDIT_DEFAULT_LIMIT?: string;
+  /** Fresh (uncached) audits one visitor may start per 10 minutes. Default 6. */
+  AUDIT_PER_IP_10MIN?: string;
+  /** Fresh audits per hour for the whole Worker isolate, to protect the monthly CoinGecko quota. Default 60. */
+  AUDIT_PER_HOUR?: string;
 }
+
+const RESULT_TTL_MS = 5 * 60_000;
+const results = new ResultCache<Report>(RESULT_TTL_MS);
+let perIp: WindowLimiter | null = null;
+let perIsolate: WindowLimiter | null = null;
 
 const memo = new Map<string, { at: number; body: any; status: number }>();
 
@@ -59,6 +69,8 @@ const json = (data: unknown, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+const minutes = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -66,17 +78,111 @@ export default {
       const cfg = configFrom(env);
       return json({ ok: true, source: cfg.sourceLabel, rpc: new URL(cfg.rpcUrl).host });
     }
-    if (url.pathname === "/api/audit") {
-      const wallet = (url.searchParams.get("wallet") ?? "").trim();
-      if (!isWallet(wallet)) return json({ error: "Enter a Solana wallet address (base58, 32-44 characters)." }, 400);
-      const limit = Number(url.searchParams.get("limit") ?? env.AUDIT_DEFAULT_LIMIT ?? 25);
-      try {
-        const report = await runAudit(wallet, configFrom(env), workerHttp(ctx), { limit: Number.isFinite(limit) ? limit : 25 });
-        return json(report);
-      } catch (e) {
-        return json({ error: (e as Error).message }, 502);
-      }
-    }
+    if (url.pathname === "/api/audit") return audit(url, request, env, ctx);
     return env.ASSETS.fetch(request);
   },
 };
+
+async function audit(url: URL, request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const wallet = (url.searchParams.get("wallet") ?? "").trim();
+  if (!isWallet(wallet)) return json({ error: "Enter a Solana wallet address (base58, 32-44 characters)." }, 400);
+  const rawLimit = Number(url.searchParams.get("limit") ?? env.AUDIT_DEFAULT_LIMIT ?? 25);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(50, Math.floor(rawLimit))) : 25;
+  const stream = url.searchParams.get("stream") === "1";
+  const key = `${wallet}|${limit}`;
+
+  // 1. Same wallet and size audited in the last 5 minutes: answer from memory, no quota spent, no limit.
+  const hit = results.get(key);
+  if (hit) return answer(stream, { ...hit.value, cache: { hit: true, ageSec: Math.round(hit.ageMs / 1000) } });
+
+  // 2. Same audit already running (double click, two tabs): join it.
+  const running = results.inFlight(key);
+  if (running) return deliver(stream, ctx, () => running);
+
+  // 3. A fresh audit costs ~10 CoinGecko calls: limit per visitor and per isolate.
+  const ipMax = Number(env.AUDIT_PER_IP_10MIN ?? 6) || 6;
+  perIp ??= new WindowLimiter(ipMax, 10 * 60_000);
+  perIsolate ??= new WindowLimiter(Number(env.AUDIT_PER_HOUR ?? 60) || 60, 60 * 60_000);
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const ipWait = perIp.take(ip);
+  if (ipWait > 0) {
+    return limited(
+      `Limit reached: ${ipMax} new audits per 10 minutes per visitor, to stay inside the free CoinGecko API quota. ` +
+        `Try again in ${minutes(ipWait)} min. Audits run in the last 5 minutes and the recorded sample still load instantly.`,
+      ipWait,
+    );
+  }
+  const allWait = perIsolate.take("*");
+  if (allWait > 0) {
+    perIp.refund(ip);
+    return limited(
+      `Fill Audit is busy: the hourly budget for new audits is used up (free CoinGecko API quota). ` +
+        `Try again in ${minutes(allWait)} min, or open the recorded sample.`,
+      allWait,
+    );
+  }
+
+  const cfg = configFrom(env);
+  const http = workerHttp(ctx);
+  return deliver(stream, ctx, (onProgress) => results.run(key, () => runAudit(wallet, cfg, http, { limit, onProgress })));
+}
+
+function limited(message: string, waitMs: number): Response {
+  return new Response(JSON.stringify({ error: message, limited: true, retryAfterSec: Math.ceil(waitMs / 1000) }), {
+    status: 429,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "retry-after": String(Math.ceil(waitMs / 1000)),
+    },
+  });
+}
+
+function answer(stream: boolean, report: unknown): Response {
+  if (!stream) return json(report);
+  return new Response(JSON.stringify({ type: "report", report }) + "\n", { headers: ndjsonHeaders });
+}
+
+const ndjsonHeaders = { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" };
+
+/**
+ * Plain JSON, or (stream=1) newline-delimited JSON: {"type":"progress",...} lines while the audit runs,
+ * then one {"type":"report"} or {"type":"error"} line.
+ */
+async function deliver(
+  stream: boolean,
+  ctx: ExecutionContext,
+  start: (onProgress: (p: Progress) => void) => Promise<Report>
+): Promise<Response> {
+  if (!stream) {
+    try {
+      return json(await start(() => {}));
+    } catch (e) {
+      return json({ error: (e as Error).message }, 502);
+    }
+  }
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+  const writer = writable.getWriter();
+  const enc = new TextEncoder();
+  const send = (obj: unknown) => writer.write(enc.encode(JSON.stringify(obj) + "\n")).catch(() => {});
+  let last = 0;
+  const work = (async () => {
+    send({ type: "progress", stage: "signatures", done: 0, total: 1 });
+    try {
+      const report = await start((p) => {
+        // At most ~5 lines a second; always the last one of a stage.
+        const now = Date.now();
+        if (now - last < 200 && p.done !== p.total) return;
+        last = now;
+        send({ type: "progress", ...p });
+      });
+      await send({ type: "report", report });
+    } catch (e) {
+      await send({ type: "error", error: (e as Error).message });
+    } finally {
+      await writer.close().catch(() => {});
+    }
+  })();
+  ctx.waitUntil(work);
+  return new Response(readable, { headers: ndjsonHeaders });
+}

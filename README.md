@@ -5,6 +5,8 @@
 Memecoin traders see a chart price and pay something else. The gap is price impact, pool fees, protocol and creator fees, bot fees and tips. It never shows up as a line item, so most people never add it up. Fill Audit reads a wallet's recent swaps from Solana, prices each one against CoinGecko's 1-minute pool candles, and shows the total: *"You paid $114.60 in hidden slippage on 15 swaps."* It also shows which tokens, which routes and which single swaps cost the most.
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon, track *Trading & Financial Markets*.
+
+**Live:** https://fill-audit.sabirweb3.workers.dev (paste a wallet, or try the sample links). Tried live on 2026-12-15: a 25-transaction audit takes about 20 s on a free CoinGecko Demo key. The Worker needs `SOLANA_RPC_URL` set to an RPC provider (the public mainnet RPC refuses Cloudflare Workers).
 Built from 1 Dec 2026 for Long Tail. It is a new tool, separate from the Akratos Telegram bot.
 
 ## What you get

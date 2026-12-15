@@ -2,12 +2,13 @@
 // in-memory memo of CoinGecko answers (per isolate).
 //
 // Request arithmetic for one audit on Cloudflare Workers Free (50 subrequests per invocation):
-//   Solana RPC   1 getSignaturesForAddress + up to 25 getTransaction + 4 spare for retries   = 30 at most
-//   CoinGecko    14 planned requests (AUDIT_COINGECKO_CALLS) + 4 spare for 429 retries        = 18 at most
-//   total                                                                                     = 48 at most
+//   one pool of 48 requests (AUDIT_REQUESTS), 2 under the platform limit;
+//   Solana RPC first: 1 getSignaturesForAddress + up to 25 getTransaction + up to 8 retries = 34 at most;
+//   CoinGecko gets what is left: 22 when the RPC needed no retry, never less than 14. Of that, 4 are kept
+//   for retries after a 429 and the rest is the plan handed to the audit (18 as a rule, never less than 10).
 // The Cache API is not used: its calls count as subrequests too, and it has no effect on *.workers.dev.
-// A request over its share is not made: the transport throws RequestBudgetError and the audit records
-// "request budget" on the transaction or token concerned.
+// A request over the budget is not made: the transport throws RequestBudgetError and the audit records
+// "request budget" on the transaction or swap concerned.
 
 import { RequestBudget } from "./guard";
 import { AuditFailure, RequestBudgetError, type Http } from "./sources";
@@ -16,15 +17,29 @@ import { AuditFailure, RequestBudgetError, type Http } from "./sources";
 export const PLATFORM_SUBREQUEST_LIMIT = 50;
 /** Most signatures one audit on the Worker scans. */
 export const MAX_AUDIT_LIMIT = 25;
-/** Solana RPC requests one audit may make: 1 + MAX_AUDIT_LIMIT, plus 4 for retries. */
-export const AUDIT_RPC_REQUESTS = 1 + MAX_AUDIT_LIMIT + 4;
-/** CoinGecko requests one audit plans (passed to runAudit as maxCoingeckoCalls). */
-export const AUDIT_COINGECKO_CALLS = 14;
-/** CoinGecko requests one audit may make: the planned ones, plus 4 for retries after a 429. */
-export const AUDIT_COINGECKO_REQUESTS = AUDIT_COINGECKO_CALLS + 4;
+/** Outbound requests one audit may make in all, of both kinds. */
+export const AUDIT_REQUESTS = 48;
+/** Spare Solana RPC requests for retries (rate-limit answers, the transaction-version fallback). */
+export const AUDIT_RPC_SPARE = 8;
+/** Solana RPC requests one audit may make: 1 + MAX_AUDIT_LIMIT, plus the spare. */
+export const AUDIT_RPC_REQUESTS = 1 + MAX_AUDIT_LIMIT + AUDIT_RPC_SPARE;
+/** CoinGecko requests kept out of the plan, for retries after a 429. */
+export const AUDIT_COINGECKO_SPARE = 4;
+/** CoinGecko requests an audit plans when the RPC phase needed no retry (26 requests): 48 - 26 - 4. */
+export const AUDIT_COINGECKO_CALLS = AUDIT_REQUESTS - (1 + MAX_AUDIT_LIMIT) - AUDIT_COINGECKO_SPARE;
+/** CoinGecko requests an audit can always plan, even when the RPC phase used all of its retries. */
+export const AUDIT_COINGECKO_CALLS_MIN = AUDIT_REQUESTS - AUDIT_RPC_REQUESTS - AUDIT_COINGECKO_SPARE;
 
 export function auditBudget(): RequestBudget {
-  return new RequestBudget({ rpc: AUDIT_RPC_REQUESTS, coingecko: AUDIT_COINGECKO_REQUESTS });
+  return new RequestBudget({ total: AUDIT_REQUESTS, rpc: AUDIT_RPC_REQUESTS });
+}
+
+/**
+ * CoinGecko requests the audit may plan, asked once the RPC phase is over: what is left of the budget,
+ * less the spare for 429 retries. Passed to runAudit as maxCoingeckoCalls.
+ */
+export function coingeckoPlan(budget: RequestBudget): number {
+  return Math.max(0, budget.left - AUDIT_COINGECKO_SPARE);
 }
 
 export const SUBREQUEST_FAILURE =

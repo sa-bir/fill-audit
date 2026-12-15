@@ -5,7 +5,7 @@ import { isWallet, runAudit, type Progress, type Report } from "./audit";
 import { ResultCache, WindowLimiter } from "./guard";
 import { configFrom, type Env as SourceEnv } from "./sources";
 import { exitCheck, ExitInputError, ExitUpstreamError, parseUsd, validateExit, type ExitSheet } from "./exit";
-import { AUDIT_COINGECKO_CALLS, auditBudget, MAX_AUDIT_LIMIT, workerHttp } from "./worker-http";
+import { auditBudget, coingeckoPlan, MAX_AUDIT_LIMIT, workerHttp } from "./worker-http";
 
 interface Env extends SourceEnv {
   ASSETS: Fetcher;
@@ -92,9 +92,11 @@ async function audit(url: URL, request: Request, env: Env, ctx: ExecutionContext
   }
 
   const cfg = configFrom(env);
-  const http = workerHttp(auditBudget());
+  const budget = auditBudget();
+  const http = workerHttp(budget);
+  // The CoinGecko plan is what the Solana RPC phase left of the budget: asked when that phase is over.
   return deliver(stream, ctx, (onProgress) =>
-    results.run(key, () => runAudit(wallet, cfg, http, { limit, onProgress, maxCoingeckoCalls: AUDIT_COINGECKO_CALLS })),
+    results.run(key, () => runAudit(wallet, cfg, http, { limit, onProgress, maxCoingeckoCalls: () => coingeckoPlan(budget) })),
   );
 }
 

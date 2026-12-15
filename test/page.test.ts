@@ -22,6 +22,11 @@ describe("page", () => {
     expect(js).toContain(JSON.stringify(NOT_READ_BUDGET));
   });
 
+  it("counts transactions the request budget left unread in the line under the headline", () => {
+    expect(js).toContain("r.skipped.filter((s) => s.reason === NOT_READ_BUDGET).length");
+    expect(js).toContain("of them not read (this audit's request budget was used up)");
+  });
+
   it("describes the exit check as two quotes against the market as it stands, with the estimate's assumptions", () => {
     for (const text of [html, js, EXIT_COST_CAVEAT]) expect(text).not.toMatch(/straight back|back to back|Reserve implies|Real round trip/);
     expect(html).toContain("two executable Jupiter quotes at the same moment, against the market as it stands");

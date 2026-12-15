@@ -8,7 +8,8 @@
   // One audit scans the wallet's last 25 transactions (the Worker clamps anything larger to 25).
   const AUDIT_LIMIT = 25;
   // Reasons the Worker gives when an audit ran out of its request budget (src/audit.ts).
-  const BUDGET_REASONS = ["not priced (request budget)", "not read (request budget)"];
+  const NOT_PRICED_BUDGET = "not priced (request budget)";
+  const NOT_READ_BUDGET = "not read (request budget)";
   let phantomWallet = null; // set when the address came from Phantom: the share text then says "my"
 
   // ---------- formatting ----------
@@ -145,7 +146,7 @@
   function notPricedText(r) {
     const rows = r.swaps.filter((s) => !s.priced);
     if (!rows.length) return "";
-    const budget = rows.filter((s) => BUDGET_REASONS.includes(s.reason)).length;
+    const budget = rows.filter((s) => s.reason === NOT_PRICED_BUDGET).length;
     const market = rows.length - budget;
     return (
       (market ? ` · ${market} not priced (no market price; the reason is on each row)` : "") +
@@ -186,8 +187,12 @@
     } else {
       h.append("Your fills beat the market by ", el("span", { class: "num good" }, usd(-t.costUsd)), ` on ${t.priced - t.outliers} swaps`);
     }
+    // Transactions the audit could not read for lack of requests: said up front, not only in the list below.
+    const notRead = r.skipped.filter((s) => s.reason === NOT_READ_BUDGET).length;
     $("subline").textContent =
-      `${r.scanned} transactions scanned · ${t.swaps} swaps found · ${t.priced} priced` +
+      `${r.scanned} transactions scanned` +
+      (notRead ? ` · ${notRead} of them not read (this audit's request budget was used up)` : "") +
+      ` · ${t.swaps} swaps found · ${t.priced} priced` +
       notPricedText(r) +
       (t.outliers ? ` · ${t.outliers} left out as likely pricing gaps` : "") +
       ` · network fees ${t.networkFeesSol.toFixed(4)} SOL (not included)` +

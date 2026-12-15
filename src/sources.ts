@@ -156,6 +156,8 @@ export interface Usage {
 export class Solana {
   /** Highest transaction version asked for; drops to 0 for the rest of the audit once the RPC refuses 1. */
   private maxVersion = 1;
+  /** The first getTransaction of the audit: it finds out which version the RPC accepts. */
+  private versionProbe: Promise<unknown> | null = null;
   constructor(
     private http: Http,
     private url: string,
@@ -182,8 +184,22 @@ export class Solana {
     return this.call("getSignaturesForAddress", [wallet, { limit }]);
   }
 
-  /** jsonParsed transaction. Asks for versions up to 1 (v1 transactions exist on mainnet); falls back to 0 for RPCs that refuse 1. */
+  /**
+   * jsonParsed transaction. Asks for versions up to 1 (v1 transactions exist on mainnet); falls back to 0 for
+   * RPCs that refuse 1. The first call of an audit settles that question before any other call goes out, so
+   * the fallback costs one extra request per audit even when transactions are read several at a time.
+   */
   async transaction(signature: string): Promise<RpcTransaction | null> {
+    if (!this.versionProbe) {
+      const first = this.read(signature);
+      this.versionProbe = first.catch(() => {});
+      return first;
+    }
+    await this.versionProbe;
+    return this.read(signature);
+  }
+
+  private async read(signature: string): Promise<RpcTransaction | null> {
     const params = (v: number) => [signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: v, commitment: "confirmed" }];
     if (this.maxVersion === 0) return this.call("getTransaction", params(0));
     try {

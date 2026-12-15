@@ -86,15 +86,20 @@ export class ResultCache<T> {
  * Outbound-request budget of one Worker invocation. Cloudflare Workers Free allows 50 subrequests per
  * invocation (fetch and Cache API calls share the count); one more makes fetch throw "Too many
  * subrequests". Every outbound request of an audit takes from this budget first and is not made when
- * its share is used up, so the platform limit cannot be reached.
+ * it is used up, so the platform limit cannot be reached.
+ *
+ * The budget is one pool (`total`). The Solana RPC phase runs first and may use at most `rpc` of it,
+ * which leaves at least `total - rpc` for CoinGecko; whatever the RPC phase did not need (its retries)
+ * goes to CoinGecko as well.
  */
 export class RequestBudget {
   private used = { rpc: 0, coingecko: 0 };
-  constructor(private readonly max: { rpc: number; coingecko: number }) {}
+  constructor(private readonly max: { total: number; rpc: number }) {}
 
-  /** Records one request of this kind if its share allows it; false means: do not make the request. */
+  /** Records one request of this kind if the budget allows it; false means: do not make the request. */
   take(kind: "rpc" | "coingecko"): boolean {
-    if (this.used[kind] >= this.max[kind]) return false;
+    if (this.total >= this.max.total) return false;
+    if (kind === "rpc" && this.used.rpc >= this.max.rpc) return false;
     this.used[kind]++;
     return true;
   }
@@ -102,5 +107,10 @@ export class RequestBudget {
   /** Requests made so far, of both kinds. */
   get total(): number {
     return this.used.rpc + this.used.coingecko;
+  }
+
+  /** Requests still allowed, of any kind. */
+  get left(): number {
+    return Math.max(0, this.max.total - this.total);
   }
 }

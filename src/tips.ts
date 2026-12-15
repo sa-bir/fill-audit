@@ -13,7 +13,7 @@ export interface Tip {
 
 const LOW_LIQ_USD = 50_000;
 const usd = (n: number) => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const bps = (n: number) => `${n > 0 ? "+" : ""}${Math.round(n)} bps`;
+const bps = (n: number) => `${n > 0 ? "+" : ""}${(n / 100).toFixed(2)}%`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const plural = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 

@@ -15,7 +15,10 @@
   // ---------- formatting ----------
   const usd = (n, d = 2) =>
     n == null ? "–" : (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const bps = (n) => (n == null ? "–" : (n > 0 ? "+" : "") + Math.round(n).toLocaleString("en-US") + " bps");
+  // The headline cost as a share of the volume it was measured on: ", 3.91% of the $2,029 traded".
+  const sharePct = (t) => (t.notionalUsd > 0 ? `, ${(Math.abs(t.costUsd) / t.notionalUsd * 100).toFixed(2)}% of the ${usd(t.notionalUsd, 0)} traded` : "");
+  // Slippage is computed in basis points (1 bps = 0.01%) and shown as a percentage of the trade.
+  const bps = (n) => (n == null ? "–" : (n > 0 ? "+" : "") + (n / 100).toFixed(2) + "%");
   const amt = (n) =>
     n == null ? "–" : n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 0 }) : n.toLocaleString("en-US", { maximumSignificantDigits: 5 });
   // Small prices with a subscript count of zeros: 0.0001437 -> 0.0₃1437
@@ -183,9 +186,9 @@
     if (t.priced === 0) {
       h.append(`No swap could be priced in the last ${r.scanned} transactions.`);
     } else if (t.costUsd >= 0) {
-      h.append("You paid ", el("span", { class: "num" }, usd(t.costUsd)), ` in hidden slippage on ${t.priced - t.outliers} swaps`);
+      h.append("You paid ", el("span", { class: "num" }, usd(t.costUsd)), ` in hidden slippage on ${t.priced - t.outliers} swaps` + sharePct(t));
     } else {
-      h.append("Your fills beat the market by ", el("span", { class: "num good" }, usd(-t.costUsd)), ` on ${t.priced - t.outliers} swaps`);
+      h.append("Your fills beat the market by ", el("span", { class: "num good" }, usd(-t.costUsd)), ` on ${t.priced - t.outliers} swaps` + sharePct(t));
     }
     // Transactions the audit could not read for lack of requests: said up front, not only in the list below.
     const notRead = r.skipped.filter((s) => s.reason === NOT_READ_BUDGET).length;
@@ -374,9 +377,9 @@
     for (const v of [maxAbs, maxAbs / 2, 0, -maxAbs / 2, -maxAbs]) {
       const y = y0 - v * scale;
       add("line", { x1: padL, x2: W, y1: y, y2: y, stroke: v === 0 ? "#3a4656" : "#1f2733", "stroke-width": 1 });
-      add("text", { x: padL - 6, y: y + 3, "text-anchor": "end" }, Math.round(v));
+      add("text", { x: padL - 6, y: y + 3, "text-anchor": "end" }, (v / 100).toFixed(1));
     }
-    add("text", { x: 4, y: padT + 8 }, "bps");
+    add("text", { x: 4, y: padT + 8 }, "%");
     xs.forEach((s, i) => {
       const x = padL + 6 + i * ((W - padL - 10) / xs.length);
       const h = Math.abs(s.bps) * scale;

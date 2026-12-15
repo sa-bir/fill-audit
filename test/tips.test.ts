@@ -21,7 +21,7 @@ describe("tips", () => {
   it("Jupiter wallet: names the costliest route against the cheapest", async () => {
     const r = await runAudit("53FuyLA1aMkQZwh6nZp45w9GE1qwaoS5XXnFfLdrYini", cfg, fixtureHttp("wallet-53fu.json"), { limit: 40 });
     const route = r.tips.find((t) => t.kind === "route")!;
-    expect(route.title).toBe("Costliest route: Jupiter → PumpSwap (+171 bps)");
+    expect(route.title).toBe("Costliest route: Jupiter → PumpSwap (+1.71%)");
   });
 
   it("no priced swaps, no tips; no advice words in any tip", async () => {

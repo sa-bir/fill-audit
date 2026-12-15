@@ -48,17 +48,17 @@ The engine (`src/radar/`) is **Akratos Exit Radar**, built for this hackathon as
 - **Split** (for swaps that went through a single pool against SOL): what was **paid outside the pool** (protocol, creator and bot fees, tips) versus what was **lost inside the pool** (price impact and LP fee).
 - **Chart** of signed slippage per swap over time.
 - **By token** and **by route** (Jupiter, PumpSwap, pump.fun, Raydium, Meteora, Orca and others, detected from program ids).
-- **Every swap:** fill price, market price, the low–high range of that minute's candle (with a marker showing where the fill landed), slippage in bps, cost in USD, the part paid outside the pool, route, a confidence level, and a Solscan link. The three worst fills are highlighted.
+- **Every swap:** fill price, market price, the low–high range of that minute's candle (with a marker showing where the fill landed), slippage in % (computed in bps, 1 bps = 0.01%), cost in USD, the part paid outside the pool, route, a confidence level, and a Solscan link. The three worst fills are highlighted.
 - **Where the cost came from:** a few short findings computed from the audit itself: how much of the cost was paid outside the pool, swaps that cost over 1% in pools under $50k liquidity (and their size as a share of the pool), the costliest route against the cheapest, the costliest token, fills worse than every trade in the same minute, and how much of the total rests on low-confidence prices. Facts about these swaps, not advice (`src/tips.ts`).
-- **Share:** a **Share on X** button with the audit's own headline ("This wallet's last 15 Solana swaps cost $114.60 in hidden slippage (+324 bps). Check yours: … via @coingecko_api"; "My … cost me" when the address came from Phantom) and a link `/?wallet=…&limit=…` that reopens the same audit. The page has OpenGraph/Twitter card tags and a 1200×630 image (`public/og.png`, drawn from `assets/og.svg`).
+- **Share:** a **Share on X** button with the audit's own headline ("This wallet's last 15 Solana swaps cost $114.60 in hidden slippage (+3.24%). Check yours: … via @coingecko_api"; "My … cost me" when the address came from Phantom) and a link `/?wallet=…&limit=…` that reopens the same audit. The page has OpenGraph/Twitter card tags and a 1200×630 image (`public/og.png`, drawn from `assets/og.svg`).
 - **Honest gaps:** swaps that cannot be priced say why and are never estimated. A swap left unpriced because the audit ran out of its request budget says "not priced (request budget)", never "no candle". Fills more than 50% from market are shown but left out of totals. Every row carries a confidence level with its reasons.
 
 Two real wallets from the recorded test data show why this matters:
 
 | Wallet (sample) | Swaps | Volume | Hidden cost | Average |
 |---|---:|---:|---:|---:|
-| `41xq…ojXc`, PumpSwap swaps sent through an unlabelled program `TroYL7…` (most likely a trading bot) | 15 | $3,534 | **$114.60** | **+324 bps** |
-| `53Fu…Yini`, trades through Jupiter | 22 | $14,177 | **$169.61** | **+120 bps** |
+| `41xq…ojXc`, PumpSwap swaps sent through an unlabelled program `TroYL7…` (most likely a trading bot) | 15 | $3,534 | **$114.60** | **+3.24%** |
+| `53Fu…Yini`, trades through Jupiter | 22 | $14,177 | **$169.61** | **+1.20%** |
 
 The first wallet pays almost three times as much per dollar traded. About half of it ($56.86 over 13 swaps) never reached the pool: it went to fees outside it.
 

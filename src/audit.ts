@@ -551,7 +551,7 @@ function summarize(
       "Market = close of the last 1-minute CoinGecko onchain candle before the swap's minute (arrival price), in USD. The swap's own minute is not used, since it can contain the swap itself.",
       "Split (single-pool SOL swaps only): SOL that reached or left the pool's vault is compared with the wallet's SOL leg; the gap was paid outside the pool (protocol, creator, bot fees, tips). The rest is price impact and LP fee inside the pool.",
       "SOL legs are converted at the same kind of reference from the SOL/USDC pool; USDC and USDT are taken at $1.",
-      "Slippage (bps) is signed: positive = worse than market (a cost), negative = better than market.",
+      "Slippage is signed (shown in %; the API field bps is in basis points, 1 bps = 0.01%): positive = worse than market (a cost), negative = better than market.",
       "Not priced: no candle in the 15 minutes before the swap, or CoinGecko lists no pool, or the audit's request budget was used up (the row says which). One request covers one token for about 16 hours of trading, so trades spread over many days need more requests. Nothing is estimated in their place.",
       `Fills more than ${OUTLIER_BPS / 100}% from market are shown but left out of totals as likely pricing gaps.`,
     ],

@@ -57,6 +57,8 @@ The first wallet pays almost three times as much per dollar traded. About half o
 
 ## Screenshots
 
+![Exit check: the real round trip next to what the pool's reserve implies, hard checks and measures](docs/exit.jpg)
+
 ![A live audit: headline, cost split and where the cost came from](docs/headline.jpg)
 
 ![Every swap against that minute's CoinGecko candle](docs/swaps.jpg)

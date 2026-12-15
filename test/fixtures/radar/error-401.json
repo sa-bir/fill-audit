@@ -1,0 +1,7 @@
+{
+ "status": {
+  "timestamp": "2026-12-15T04:59:27.522Z",
+  "error_code": 401,
+  "error_message": "Requests without API key are not allowed for this endpoint. Sign up for an API plan at: https://www.coingecko.com/en/api/pricing."
+ }
+}

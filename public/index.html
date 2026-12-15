@@ -100,6 +100,56 @@
         <p class="muted" id="sourceNote"></p>
       </div>
     </section>
+
+    <section class="exit-hero" id="exitCheck">
+      <h2 class="h2big">Before you buy: what will getting out cost?</h2>
+      <p class="lead">A pool's liquidity says how much money sits in it, not what you get back. The exit check puts the round trip that CoinGecko's pool reserve implies next to a real, executable Jupiter quote: buy at your size, then sell exactly what that buy pays out. It also runs six hard checks on CoinGecko onchain data.</p>
+      <form id="exitForm" autocomplete="off">
+        <input id="exitMint" placeholder="Solana token address (mint)" spellcheck="false" aria-label="Solana token address" />
+        <select id="exitUsd" aria-label="Trade size">
+          <option value="50">$50</option>
+          <option value="200" selected>$200</option>
+          <option value="1000">$1,000</option>
+          <option value="5000">$5,000</option>
+        </select>
+        <button type="submit" id="exitGo">Check exit</button>
+      </form>
+      <p class="samples">Try: <a href="#" data-mint="7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump">TWO</a> · <a href="#" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</a> · <a href="#" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</a></p>
+    </section>
+
+    <section id="exitStatus" class="status" hidden></section>
+
+    <section id="exitReport" hidden>
+      <div class="headline">
+        <div class="verdict-row"><span id="exitVerdict" class="verdict"></span><span id="exitToken" class="muted"></span></div>
+        <div id="exitHeadline" class="big"></div>
+        <div id="exitSentence" class="sub"></div>
+        <div class="share">
+          <a id="exitBot" class="btn" target="_blank" rel="noopener">Open in Akratos bot</a>
+          <button type="button" id="exitCopy" class="ghost">Copy link</button>
+        </div>
+        <p class="hint">The bot opens the token with a buy card; your own wallet signs any trade there. Not financial advice.</p>
+      </div>
+      <ul id="exitReasons" class="method"></ul>
+
+      <div class="panel">
+        <div class="panel-h"><h2>Round trip by size</h2><span class="muted" id="exitPool"></span></div>
+        <div class="scroll"><table class="t" id="exitSizes"></table></div>
+        <p class="foot" id="exitCaveat"></p>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-h"><h2>Hard checks</h2><span class="muted">one fail = Avoid</span></div>
+          <ul id="exitGates" class="checks"></ul>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h2>Measures</h2><span class="muted">CoinGecko onchain</span></div>
+          <table class="t" id="exitMetrics"></table>
+        </div>
+      </div>
+      <p class="foot" id="exitSources"></p>
+    </section>
   </main>
 
   <footer>

@@ -251,9 +251,15 @@
   function renderGroups(r) {
     const tok = $("byToken");
     tok.textContent = "";
-    tok.append(el("tr", {}, el("th", {}, "Token"), el("th", { class: "r" }, "Swaps"), el("th", { class: "r" }, "Volume"), el("th", { class: "r" }, "Avg"), el("th", { class: "r" }, "Cost")));
-    for (const g of r.byToken)
-      tok.append(el("tr", {}, el("td", {}, g.symbol), el("td", { class: "r" }, g.swaps), el("td", { class: "r" }, usd(g.notionalUsd, 0)), el("td", { class: "r " + sign(g.avgBps) }, bps(g.avgBps)), el("td", { class: "r " + sign(g.costUsd) }, usd(g.costUsd))));
+    tok.append(el("tr", {}, el("th", {}, "Token"), el("th", { class: "r" }, "Swaps"), el("th", { class: "r" }, "Volume"), el("th", { class: "r" }, "Avg"), el("th", { class: "r" }, "Cost"), el("th", {}, "Exit now")));
+    for (const g of r.byToken) {
+      const check = el("a", { href: `/?exit=${encodeURIComponent(g.mint)}&usd=200` }, "check");
+      check.addEventListener("click", (e) => {
+        e.preventDefault();
+        window.fillAuditExit(g.mint);
+      });
+      tok.append(el("tr", {}, el("td", {}, g.symbol), el("td", { class: "r" }, g.swaps), el("td", { class: "r" }, usd(g.notionalUsd, 0)), el("td", { class: "r " + sign(g.avgBps) }, bps(g.avgBps)), el("td", { class: "r " + sign(g.costUsd) }, usd(g.costUsd)), el("td", {}, check)));
+    }
     const ven = $("byVenue");
     ven.textContent = "";
     ven.append(el("tr", {}, el("th", {}, "Route"), el("th", { class: "r" }, "Swaps"), el("th", { class: "r" }, "Volume"), el("th", { class: "r" }, "Avg"), el("th", { class: "r" }, "Cost")));
@@ -363,8 +369,115 @@
     box.append(svg);
   }
 
+  // ---------- exit check (before you buy) ----------
+  const pct = (n, d = 2) => (n == null ? "–" : n.toFixed(d) + "%");
+  const exitStatus = $("exitStatus");
+  const exitReport = $("exitReport");
+  function exitStatusShow(text, isErr) {
+    exitStatus.hidden = !text;
+    exitStatus.textContent = text || "";
+    exitStatus.className = "status" + (isErr ? " err" : "");
+  }
+  async function runExit(mint, usdSize) {
+    $("exitMint").value = mint;
+    if ([...$("exitUsd").options].some((o) => o.value === String(usdSize))) $("exitUsd").value = String(usdSize);
+    exitReport.hidden = true;
+    exitStatusShow(`Reading CoinGecko onchain data and quoting a $${usdSize.toLocaleString("en-US")} round trip on Jupiter…`);
+    $("exitGo").disabled = true;
+    history.replaceState(null, "", `/?exit=${encodeURIComponent(mint)}&usd=${usdSize}`);
+    try {
+      const res = await fetch(`/api/exit?mint=${encodeURIComponent(mint)}&usd=${usdSize}`);
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body || body.error) throw new Error((body && body.error) || `HTTP ${res.status}`);
+      exitStatusShow("");
+      renderExit(body);
+    } catch (e) {
+      exitStatusShow(e.message || String(e), true);
+    } finally {
+      $("exitGo").disabled = false;
+    }
+  }
+  function renderExit(s) {
+    const v = $("exitVerdict");
+    v.textContent = s.verdict.rating;
+    v.className = "verdict " + s.verdict.rating.toLowerCase();
+    $("exitToken").textContent = `${s.symbol || "?"}${s.name && s.name !== s.symbol ? " · " + s.name : ""} · ${s.mint.slice(0, 4)}…${s.mint.slice(-4)}`;
+    const me = s.exit && s.exit.sizes.find((x) => x.isUserSize);
+    const head = $("exitHeadline");
+    head.textContent = "";
+    if (me && me.executableLossPct.value != null) {
+      head.append(
+        `A $${s.sizeUsd.toLocaleString("en-US")} round trip loses `,
+        el("span", { class: "num" }, pct(me.executableLossPct.value)),
+        me.reserveImpliedLossPct.value != null ? `; the pool's reserve implies ${pct(me.reserveImpliedLossPct.value)}` : ""
+      );
+    } else head.append(`No executable round trip at $${s.sizeUsd.toLocaleString("en-US")}`);
+    $("exitSentence").textContent = s.sentence;
+    $("exitBot").href = s.deepLink;
+    const reasons = $("exitReasons");
+    reasons.textContent = "";
+    for (const r of s.verdict.reasons) reasons.append(el("li", {}, r));
+
+    const pool = s.exit && s.exit.reservePool.value;
+    $("exitPool").textContent = pool ? `reserve: ${pool.pair || "deepest pool"}, ${usd(pool.reserveUsd, 0)} (CoinGecko)` : "";
+    const t = $("exitSizes");
+    t.textContent = "";
+    t.append(
+      el("tr", {}, el("th", {}, "Size"), el("th", { class: "r" }, "You get back"), el("th", { class: "r" }, "Real round trip"), el("th", { class: "r" }, "Reserve implies"), el("th", { class: "r" }, "Gap"), el("th", {}, "Jupiter route (buy → sell)"))
+    );
+    for (const x of (s.exit && s.exit.sizes) || []) {
+      const real = x.executableLossPct.value;
+      const route = x.buy && x.sell ? `${x.buy.route.join(" › ")} → ${x.sell.route.join(" › ")}` : x.error || "no route";
+      t.append(
+        el(
+          "tr",
+          { class: x.isUserSize ? "worst" : "" },
+          el("td", {}, usd(x.sizeUsd, 0) + (x.isUserSize ? " (yours)" : "")),
+          el("td", { class: "r" }, x.usdBack == null ? "–" : usd(x.usdBack)),
+          el("td", { class: "r" + (real != null && real > 0 ? " pos" : "") }, real == null ? "no quote" : pct(real)),
+          el("td", { class: "r" }, pct(x.reserveImpliedLossPct.value)),
+          el("td", { class: "r" }, x.gapPct == null ? "–" : (x.gapPct > 0 ? "+" : "") + x.gapPct.toFixed(2) + " pt"),
+          el("td", { class: "muted" }, route)
+        )
+      );
+    }
+    $("exitCaveat").textContent = s.exit ? s.exit.caveat : "";
+
+    const g = $("exitGates");
+    g.textContent = "";
+    for (const x of s.gates) g.append(el("li", { class: "gate " + x.status }, el("b", {}, x.status === "pass" ? "✓" : x.status === "fail" ? "✗" : "?"), ` ${x.label}: `, el("span", { class: "muted" }, x.detail)));
+    const m = $("exitMetrics");
+    m.textContent = "";
+    for (const x of s.metrics)
+      m.append(el("tr", {}, el("td", {}, x.label), el("td", { class: "r" + (x.level === "caution" ? " pos" : "") }, x.text ?? "–"), el("td", { class: "muted" }, x.detail || x.note || "")));
+    const at = (s.generatedAt || "").replace("T", " ").slice(0, 19);
+    $("exitSources").textContent = `Checked ${at} UTC. Risk data: CoinGecko onchain API (${s.sources.filter((x) => x.provider === "coingecko").length} requests). Round trip: Jupiter quote API (quotes only; nothing is traded). Engine: Akratos Exit Radar.`;
+    exitReport.hidden = false;
+    exitReport.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $("exitForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const mint = $("exitMint").value.trim();
+    if (mint) runExit(mint, Number($("exitUsd").value));
+  });
+  for (const a of document.querySelectorAll("[data-mint]"))
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      runExit(a.dataset.mint, Number($("exitUsd").value));
+    });
+  $("exitCopy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      $("exitCopy").textContent = "Copied";
+      setTimeout(() => ($("exitCopy").textContent = "Copy link"), 1500);
+    } catch {}
+  });
+  // A token in an audit report: check what getting out of it costs now.
+  window.fillAuditExit = (mint) => runExit(mint, Number($("exitUsd").value));
+
   // ---------- start ----------
   const q = new URLSearchParams(location.search);
+  if (q.get("exit")) runExit(q.get("exit"), Math.max(1, Math.min(25000, Number(q.get("usd")) || 200)));
   if (q.get("limit")) $("limit").value = q.get("limit") === "50" ? "50" : "25";
   if (q.get("sample")) loadSample();
   else if (q.get("wallet")) {

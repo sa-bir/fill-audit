@@ -1,0 +1,66 @@
+{
+ "data": {
+  "id": "solana_7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+  "type": "token",
+  "attributes": {
+   "address": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+   "name": "TwoStrangers",
+   "symbol": "TWO",
+   "decimals": 6,
+   "image_url": "https://coin-images.coingecko.com/coins/images/102180636/large/sje2wjw2pf30losm0bzis3h7mwup.?1796870949",
+   "image": {
+    "thumb": "https://coin-images.coingecko.com/coins/images/102180636/thumb/sje2wjw2pf30losm0bzis3h7mwup.?1796870949",
+    "small": "https://coin-images.coingecko.com/coins/images/102180636/small/sje2wjw2pf30losm0bzis3h7mwup.?1796870949",
+    "large": "https://coin-images.coingecko.com/coins/images/102180636/large/sje2wjw2pf30losm0bzis3h7mwup.?1796870949"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": "twostrangers",
+   "websites": [
+    "https://twostrangers.pages.dev"
+   ],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": "TwoStrangers_Updates",
+   "twitter_handle": "imadvay",
+   "description": "",
+   "gt_score": 85.97402597402598,
+   "gt_score_details": {
+    "pool": 77.143,
+    "transaction": 100.0,
+    "creation": 0.0,
+    "info": 100.0,
+    "holders": 86.25
+   },
+   "gt_verified": true,
+   "categories": [
+    "Pump Fun"
+   ],
+   "gt_category_ids": [
+    "pump-fun"
+   ],
+   "holders": {
+    "count": 9669,
+    "distribution_percentage": {
+     "top_10": "17.9065",
+     "11_20": "8.6315",
+     "21_40": "11.3465",
+     "rest": "62.1155"
+    },
+    "last_updated": "2026-12-15T04:50:51Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": "2ukWGyTkmnE5M1ZBJky4NPc2BH2F4rQ51hy6wgHNbNtV",
+   "developer_holding_percentage": "0.03",
+   "launchpad_details": {
+    "graduation_percentage": 100.0,
+    "completed": true,
+    "completed_at": "2026-12-09T12:10:13.000Z",
+    "migrated_destination_pool_address": "HdngvFTYVLFETcmv5ND3G3upH4yNR5r6NLyFUJtYD5mo"
+   }
+  }
+ }
+}

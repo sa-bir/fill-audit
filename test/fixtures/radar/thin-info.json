@@ -1,0 +1,66 @@
+{
+ "data": {
+  "id": "solana_7xTMhnKVyUBWQQbQRPBKiZNQ8NfpBwYCgSGiXD4Tpump",
+  "type": "token",
+  "attributes": {
+   "address": "7xTMhnKVyUBWQQbQRPBKiZNQ8NfpBwYCgSGiXD4Tpump",
+   "name": "Inscribe",
+   "symbol": "Inscribe",
+   "decimals": 6,
+   "image_url": "https://assets.geckoterminal.com/s4o4riwuvk12f92mndk52jz8j9t3",
+   "image": {
+    "thumb": "https://assets.geckoterminal.com/54kiv7vlfcbp61tkp8yyj2p0jm30",
+    "small": "https://assets.geckoterminal.com/zgk4l3wpxx7xu5my6ved4k51otqx",
+    "large": "https://assets.geckoterminal.com/s4o4riwuvk12f92mndk52jz8j9t3"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": null,
+   "websites": [
+    "https://inscribe.codes"
+   ],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": null,
+   "twitter_handle": "trencherrz100x/status/2132447115578167307",
+   "description": "Launched on discord.gg/uxento",
+   "gt_score": 64.67532467532467,
+   "gt_score_details": {
+    "pool": 42.857,
+    "transaction": 100.0,
+    "creation": 0.0,
+    "info": 60.0,
+    "holders": 71.25
+   },
+   "gt_verified": false,
+   "categories": [
+    "Pump Fun"
+   ],
+   "gt_category_ids": [
+    "pump-fun"
+   ],
+   "holders": {
+    "count": 849,
+    "distribution_percentage": {
+     "top_10": "51.7006",
+     "11_20": "10.6776",
+     "21_40": "11.9774",
+     "rest": "25.6444"
+    },
+    "last_updated": "2026-12-15T04:49:00Z"
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": "74iWQcNDXgmD5DzdfMKtzpHottuJnGWyB2ZXqcvhZUxC",
+   "developer_holding_percentage": "0.0",
+   "launchpad_details": {
+    "graduation_percentage": 100.0,
+    "completed": true,
+    "completed_at": "2026-12-14T12:12:57.000Z",
+    "migrated_destination_pool_address": "CxrtoiaJSfZTzMHh41VkjprgYZFhegiiJ4chCEdXYP7q"
+   }
+  }
+ }
+}

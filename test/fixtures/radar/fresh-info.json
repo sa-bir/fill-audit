@@ -1,0 +1,59 @@
+{
+ "data": {
+  "id": "solana_BTCq44My9NYgtdhX2cL22YKSP7knZhnpeX5tY7hMRLxk",
+  "type": "token",
+  "attributes": {
+   "address": "BTCq44My9NYgtdhX2cL22YKSP7knZhnpeX5tY7hMRLxk",
+   "name": "Super Sloth",
+   "symbol": "SLOTH",
+   "decimals": 6,
+   "image_url": "https://assets.geckoterminal.com/yyeizt0qhbo750r2kjrvczjz5zuf",
+   "image": {
+    "thumb": "https://assets.geckoterminal.com/97vkxr3fjr1ujlf0lf8hjd490c7h",
+    "small": "https://assets.geckoterminal.com/k9s8g4xm8o975z5tavnk7dbwhfz8",
+    "large": "https://assets.geckoterminal.com/yyeizt0qhbo750r2kjrvczjz5zuf"
+   },
+   "banner_image_url": null,
+   "coingecko_coin_id": null,
+   "websites": [],
+   "discord_url": null,
+   "farcaster_url": null,
+   "zora_url": null,
+   "telegram_handle": null,
+   "twitter_handle": null,
+   "description": "Super Sloth is here. That is the whole story.",
+   "gt_score": null,
+   "gt_score_details": {
+    "pool": 0.0,
+    "transaction": 0.0,
+    "creation": 0.0,
+    "info": 0.0,
+    "holders": 0.0
+   },
+   "gt_verified": false,
+   "categories": [
+    "Pump Fun"
+   ],
+   "gt_category_ids": [
+    "pump-fun"
+   ],
+   "holders": {
+    "count": null,
+    "distribution_percentage": null,
+    "last_updated": null
+   },
+   "mint_authority": "no",
+   "freeze_authority": "no",
+   "is_honeypot": "unknown",
+   "is_nsfw": false,
+   "developer_address": "7JXZxeQ2TUjJyZw1mdME2GYNeWvyUE6SmiSw39NJMxZs",
+   "developer_holding_percentage": "0.11",
+   "launchpad_details": {
+    "graduation_percentage": 20.23,
+    "completed": false,
+    "completed_at": null,
+    "migrated_destination_pool_address": null
+   }
+  }
+ }
+}

@@ -3,6 +3,8 @@
 import { isWallet, runAudit, type Progress, type Report } from "./audit";
 import { ResultCache, WindowLimiter } from "./guard";
 import { configFrom, type Env as SourceEnv, type Http } from "./sources";
+import { exitCheck, ExitInputError, validateExit } from "./exit";
+import type { RiskSheet } from "./radar/types.js";
 
 interface Env extends SourceEnv {
   ASSETS: Fetcher;
@@ -11,12 +13,17 @@ interface Env extends SourceEnv {
   AUDIT_PER_IP_10MIN?: string;
   /** Fresh audits per hour for the whole Worker isolate, to protect the monthly CoinGecko quota. Default 60. */
   AUDIT_PER_HOUR?: string;
+  /** Fresh exit checks one visitor may start per 10 minutes. Default 10. */
+  EXIT_PER_IP_10MIN?: string;
 }
 
 const RESULT_TTL_MS = 5 * 60_000;
 const results = new ResultCache<Report>(RESULT_TTL_MS);
 let perIp: WindowLimiter | null = null;
 let perIsolate: WindowLimiter | null = null;
+// Exit checks: ~5 CoinGecko calls + 6 Jupiter quotes each. A quote is only good for a moment: cache 60 s.
+const exits = new ResultCache<RiskSheet>(60_000);
+let exitPerIp: WindowLimiter | null = null;
 
 const memo = new Map<string, { at: number; body: any; status: number }>();
 
@@ -82,6 +89,7 @@ export default {
       return json({ ok: true, source: cfg.sourceLabel, rpc: new URL(cfg.rpcUrl).host });
     }
     if (url.pathname === "/api/audit") return audit(url, request, env, ctx);
+    if (url.pathname === "/api/exit") return exitRoute(url, request, env);
     return env.ASSETS.fetch(request);
   },
 };
@@ -128,6 +136,48 @@ async function audit(url: URL, request: Request, env: Env, ctx: ExecutionContext
   const cfg = configFrom(env);
   const http = workerHttp(ctx);
   return deliver(stream, ctx, (onProgress) => results.run(key, () => runAudit(wallet, cfg, http, { limit, onProgress })));
+}
+
+async function exitRoute(url: URL, request: Request, env: Env): Promise<Response> {
+  const mint = (url.searchParams.get("mint") ?? "").trim();
+  const usd = Math.round(Number(url.searchParams.get("usd") ?? 200) * 100) / 100;
+  try {
+    validateExit(mint, usd);
+  } catch (e) {
+    return exitError(e);
+  }
+  const key = `${mint}|${usd}`;
+  const hit = exits.get(key);
+  if (hit) return json({ ...hit.value, cache: { hit: true, ageSec: Math.round(hit.ageMs / 1000) } });
+  const running = exits.inFlight(key);
+  if (running) return running.then((s) => json(s)).catch((e) => exitError(e));
+
+  const ipMax = Number(env.EXIT_PER_IP_10MIN ?? 10) || 10;
+  exitPerIp ??= new WindowLimiter(ipMax, 10 * 60_000);
+  perIsolate ??= new WindowLimiter(Number(env.AUDIT_PER_HOUR ?? 60) || 60, 60 * 60_000);
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const ipWait = exitPerIp.take(ip);
+  if (ipWait > 0) {
+    return limited(`Limit reached: ${ipMax} new exit checks per 10 minutes per visitor, to stay inside the free CoinGecko API quota. Try again in ${minutes(ipWait)} min.`, ipWait);
+  }
+  const allWait = perIsolate.take("*");
+  if (allWait > 0) {
+    exitPerIp.refund(ip);
+    return limited(`Fill Audit is busy: the hourly budget for new checks is used up (free CoinGecko API quota). Try again in ${minutes(allWait)} min.`, allWait);
+  }
+  const apiKey = env.COINGECKO_PRO_API_KEY ?? env.COINGECKO_API_KEY;
+  const pro = Boolean(env.COINGECKO_PRO_API_KEY);
+  try {
+    return json(await exits.run(key, () => exitCheck(mint, usd, { apiKey, pro })));
+  } catch (e) {
+    return exitError(e);
+  }
+}
+
+function exitError(e: unknown): Response {
+  if (e instanceof ExitInputError) return json({ error: e.message }, 400);
+  console.error("exit check failed", e);
+  return json({ error: "The exit check failed. Try again in a minute." }, 502);
 }
 
 function limited(message: string, waitMs: number): Response {

@@ -6,7 +6,7 @@ Memecoin traders see a chart price and pay something else. The gap is price impa
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon, track *Trading & Financial Markets*.
 
-**Live:** https://fill-audit.sabirweb3.workers.dev (paste a wallet or a token, or try the sample links). Timed live on 15 Dec 2026: about 3 s for a 25-transaction audit, was about 20 s (on a free CoinGecko Demo key; see "Speed" below). An exit check took about 1 s. The Worker needs `SOLANA_RPC_URL` set to an RPC provider (the public mainnet RPC refuses Cloudflare Workers).
+**Live:** https://fillaudit.agentakratos.com (paste a wallet or a token, or try the sample links). Timed live on 15 Dec 2026: about 3 s for a 25-transaction audit, was about 20 s (on a free CoinGecko Demo key; see "Speed" below). An exit check took about 1 s. The Worker needs `SOLANA_RPC_URL` set to an RPC provider (the public mainnet RPC refuses Cloudflare Workers).
 Built from 1 Dec 2026 for Long Tail. It is a new tool, separate from the Akratos Telegram bot.
 
 ## Exit check: before you buy

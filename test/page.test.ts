@@ -43,8 +43,8 @@ describe("page", () => {
   it("links the other two projects as separate projects, without listing this site among them", () => {
     const bar = html.slice(html.indexOf('<nav class="suite"'), html.indexOf("</nav>"));
     expect(bar).toContain("Also by Akratos (separate projects):");
-    expect(bar).toContain('href="https://caller-scorecard.sabirweb3.workers.dev/"');
-    expect(bar).toContain('href="https://call-vetter.sabirweb3.workers.dev/"');
+    expect(bar).toContain('href="https://scorecard.agentakratos.com/"');
+    expect(bar).toContain('href="https://vetter.agentakratos.com/"');
     expect(bar).not.toMatch(/Fill Audit|Akratos tools/);
   });
 

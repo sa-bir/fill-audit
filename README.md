@@ -1,15 +1,41 @@
 # Fill Audit by Akratos
 
-**Paste a Solana wallet and see what its swaps really cost: every fill checked against the market price that minute, using CoinGecko onchain data.**
+**Before you buy: what will getting out of this token really cost? After you trade: what did your swaps really cost? Both measured with CoinGecko onchain data on Solana.**
 
 Memecoin traders see a chart price and pay something else. The gap is price impact, pool fees, protocol and creator fees, bot fees and tips. It never shows up as a line item, so most people never add it up. Fill Audit reads a wallet's recent swaps from Solana, prices each one against CoinGecko's 1-minute pool candles, and shows the total: *"You paid $114.60 in hidden slippage on 15 swaps."* It also shows which tokens, which routes and which single swaps cost the most.
 
 Built for the CoinGecko × Superteam **Long Tail** hackathon, track *Trading & Financial Markets*.
 
-**Live:** https://fill-audit.sabirweb3.workers.dev (paste a wallet, or try the sample links). Tried live on 2026-12-15: a 25-transaction audit took about 20 s on a free CoinGecko Demo key with the first version, which spaced CoinGecko calls 2.1 s apart. The current version batches pool lookups and runs calls in parallel under a per-minute budget; on the recorded wallets that is 26 s → 3 s in a simulated Demo run (see "Speed" below; not yet timed on the live site). The Worker needs `SOLANA_RPC_URL` set to an RPC provider (the public mainnet RPC refuses Cloudflare Workers).
+**Live:** https://fill-audit.sabirweb3.workers.dev (paste a wallet or a token, or try the sample links). Timed live on 2026-12-15: a 25-transaction audit takes about 3 s on a free CoinGecko Demo key (the first version took about 20 s; see "Speed" below); an exit check takes about 1 s. The Worker needs `SOLANA_RPC_URL` set to an RPC provider (the public mainnet RPC refuses Cloudflare Workers).
 Built from 1 Dec 2026 for Long Tail. It is a new tool, separate from the Akratos Telegram bot.
 
-## What you get
+## Exit check: before you buy
+
+A pool's liquidity figure says how much money sits in it. It does not say what you get back. Paste a token address and a size; the exit check shows:
+
+- **The real round trip:** an executable Jupiter quote to buy the token with USDC at your size, then a quote to sell exactly the tokens that buy pays out. What comes back, and the loss in percent. Also at a tenth of your size and at five times it.
+- **What the pool's reserve implies:** the round trip the deepest pool's reserve on CoinGecko would suggest for the same size (constant-product estimate), side by side with the real one, and the gap. Jupiter's route is shown, since it often trades through other pools.
+- **Six hard checks** on CoinGecko onchain data, any one of which gives **Avoid**: freeze authority, mint authority, pool age, a liquidity floor, at least one sell in the last hour, and an exit route at your size. A round trip over 10% is also Avoid; over 3% is Caution.
+- **Measures:** GT Score, top-10 holder share, holder count, the deepest pool's reserve, age and share of liquidity, drawdown from the 24 h high, 24 h range, sells among recent trades, 24 h volume.
+- **Open in Akratos bot:** a link that opens the token in the Akratos Telegram bot (`t.me/agentakratos_bot?start=t_<mint>`), where the user's own wallet signs any trade. The link uses a start code the live bot already handled before this hackathon; nothing in the bot was changed.
+
+Measured live on 15 Dec 2026 (one moment each; a later quote can differ):
+
+| Token | Size | Pool's reserve implies | Real round trip | Verdict |
+| --- | --- | --- | --- | --- |
+| WEIGHTS | $20 | 0.29% | 2.55% | Caution |
+| WEIGHTS | $200 | 2.82% | 4.90% | Caution |
+| TWO ($230k pool) | $200 | 0.35% | 1.50% | Tradable |
+| Inscribe | $200 | 11.58% | 12.05% | Avoid |
+| BONK | $1,000 | 2.30% | 0.22% | Tradable |
+
+The gap goes both ways: on small tokens the real exit is often several times what the pool implies (fees, a token's own transfer fee, routes through thinner pools); on a token as liquid as BONK, Jupiter splits the order across many pools and beats the single-pool estimate.
+
+Every token in an audit report has a **check** link to its exit check, so the two halves meet: what your last trades cost, and what getting out of what you hold costs now.
+
+The engine (`src/radar/`) is **Akratos Exit Radar**, built for this hackathon as a command-line screener and brought into this Worker without its command line. `GET /api/exit?mint=<mint>&usd=<size>` returns the whole sheet as JSON, every figure with its source (provider, endpoint, time).
+
+## What you get from an audit
 
 - **Headline:** total hidden cost in USD, the number of swaps priced, and the volume-weighted average slippage in basis points.
 - **Split** (for swaps that went through a single pool against SOL): what was **paid outside the pool** (protocol, creator and bot fees, tips) versus what was **lost inside the pool** (price impact and LP fee).
@@ -47,6 +73,18 @@ CoinGecko's onchain DEX data drives the product: without it there is no market p
 | Same OHLCV endpoint on the Orca SOL/USDC pool `Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE` (`token=So111…112`) | SOL/USD at the same minute, to convert SOL legs to USD. |
 | Pool metadata in the OHLCV response (`meta.base` / `meta.quote`) | Token symbols. |
 
+**Exit check** (`src/exit.ts`, engine in `src/radar/coingecko.ts`), five requests per token:
+
+| Endpoint | Used for |
+|---|---|
+| `GET /onchain/networks/solana/tokens/{mint}/info` | Mint and freeze authority, GT Score, holder count and top-10 holder share. |
+| `GET /onchain/networks/solana/tokens/{mint}?include=top_pools` | The token's pools: reserve, age, recent buys and sells, 24 h volume. The deepest pool is the reference for the reserve estimate. |
+| `GET /onchain/simple/networks/solana/token_price/{mint}` | The token's USD price. |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour?limit=24` | 24 hourly candles: drawdown from the high and the 24 h range. |
+| `GET /onchain/networks/solana/pools/{pool}/trades` | Recent trades: sells among trades and by volume. |
+
+The executable round trip comes from Jupiter's keyless quote API (`lite-api.jup.ag/swap/v1/quote`), two quotes per size; it is never sent the CoinGecko key. An exit check is cached for 60 s and limited to 10 new checks per visitor per 10 minutes (`EXIT_PER_IP_10MIN`).
+
 Rate limits: the Demo plan allows about 30 calls per minute. All CoinGecko calls of an audit go out in parallel through one sliding-window gate per API key (`RateGate` in `src/sources.ts`): at most 25 live calls in any 60 s on Demo or keyless (400 on Pro), at least 250 ms apart on Demo (2.1 s on the keyless API, which refused a burst of 5 quick calls when tried). The gate is shared by every audit running in the same Worker isolate, so two visitors at once do not double the rate. 429s are retried with backoff. Responses are kept in isolate memory (and in the Cloudflare Cache API, which only takes effect on a custom domain, not on `*.workers.dev`): candles that lie fully in the past for a day, pool lists for an hour. A typical 25-transaction audit takes 5–12 CoinGecko calls.
 
 ### Speed
@@ -77,6 +115,7 @@ Attribution: "Data by CoinGecko", linking to https://www.coingecko.com/en/api, a
 - **Swap reconstruction** (`src/parse.ts`, pure and tested): from `preBalances`/`postBalances` and `pre/postTokenBalances` of the wallet **and the token accounts it owns**. Wrapped SOL and the rent for new token accounts then net out on their own. The network fee is added back and reported separately. One token in plus SOL out is a buy, the reverse is a sell, and token for token is a swap. Anything else (transfers, multi-token transactions) is listed as skipped, with the reason.
 - **Pool-side view:** the parser finds the pool account (the owner of non-wallet token accounts holding the traded token and wSOL). For single-hop swaps, the SOL that reached or left the pool's vault separates fees paid outside the pool from the price the pool gave.
 - **Routes:** labelled from the program ids in outer and inner instructions (Jupiter v6, OKX DEX, pump.fun, PumpSwap, Raydium AMM/CLMM/CPMM/LaunchLab, Meteora DLMM/DAMM/DBC, Orca, SolFi).
+- **Exit check:** the round trip is priced on Solana's own liquidity, through Jupiter's router across Solana DEXes (Meteora, Pump.fun AMM, Raydium, Orca and others), at the moment of the check. The verdict's hard checks read the token's SPL mint and freeze authorities as CoinGecko reports them. **Open in Akratos bot** hands the token to the Akratos Telegram bot, where a trade is signed by the user's own wallet on Solana mainnet.
 - **Wallet:** **Use Phantom wallet** reads the public key from `window.phantom.solana` (read-only; nothing is signed) and runs the audit. Any address can also be pasted.
 
 ## The method, and why the numbers can be trusted
@@ -154,7 +193,9 @@ src/sources.ts    Solana RPC + CoinGecko clients (shared per-minute rate gate, r
 src/audit.ts      the audit: fetch, parse, choose pools, price, totals, confidence, progress
 src/tips.ts       "where the cost came from" findings (pure)
 src/guard.ts      per-visitor limiter and 5-minute result cache (isolate memory)
-src/index.ts      Cloudflare Worker: /api/audit (limits, cache, streaming), /api/health, static assets
+src/exit.ts       exit check: CoinGecko reads + Jupiter round trip -> risk sheet
+src/radar/        Akratos Exit Radar engine: CoinGecko client, risk gates and measures, Jupiter round trip
+src/index.ts      Cloudflare Worker: /api/audit (limits, cache, streaming), /api/exit, /api/health, static assets
 public/           page (HTML/CSS/vanilla JS), recorded sample report, og.png, favicon
 assets/og.svg     source of public/og.png
 scripts/audit.ts  CLI over curl; --record writes test fixtures, --replay runs offline

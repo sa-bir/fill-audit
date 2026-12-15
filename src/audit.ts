@@ -2,6 +2,7 @@
 
 import { parseSwap, toUnits, QUOTE_MINTS, STABLE_MINTS, WSOL_MINT, type ParsedSwap, type RpcTransaction } from "./parse";
 import { measureFill, referenceAt, timeWindows, type Candle, type Reference } from "./price";
+import { buildTips, type Tip } from "./tips";
 import { CoinGecko, Solana, type Config, type Http, type PoolInfo, type Usage } from "./sources";
 
 export interface AuditOptions {
@@ -71,6 +72,8 @@ export interface Report {
   byToken: Array<{ mint: string; symbol: string; swaps: number; notionalUsd: number; costUsd: number; avgBps: number }>;
   byVenue: Array<{ venue: string; swaps: number; notionalUsd: number; costUsd: number; avgBps: number }>;
   worst: string[]; // signatures, worst cost first
+  /** Short findings about where the cost came from (src/tips.ts). */
+  tips: Tip[];
   usage: Usage;
   method: string[];
 }
@@ -405,7 +408,7 @@ function summarize(
     });
   };
 
-  return {
+  const report: Report = {
     wallet,
     generatedAt: new Date().toISOString(),
     source: cfg.sourceLabel,
@@ -436,6 +439,7 @@ function summarize(
       .map(({ k, xs: _xs, ...g }) => ({ venue: k, ...g }))
       .sort((a, b) => b.costUsd - a.costUsd),
     worst: [...counted].sort((a, b) => b.costUsd! - a.costUsd!).slice(0, 5).map((r) => r.signature),
+    tips: [],
     usage,
     method: [
       "Fill = what the wallet gave and got, from pre/post balances of the wallet and its token accounts. Network fee and token-account rent are excluded; DEX, protocol, bot and tip fees paid inside the swap are included (they are part of the price you got).",
@@ -447,6 +451,8 @@ function summarize(
       `Fills more than ${OUTLIER_BPS / 100}% from market are shown but left out of totals as likely pricing gaps.`,
     ],
   };
+  report.tips = buildTips(report);
+  return report;
 }
 
 function venueLabel(venues: string[]): string {

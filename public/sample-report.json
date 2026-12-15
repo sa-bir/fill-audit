@@ -847,6 +847,28 @@
     "2cTpVApeQxNhUEFsrAcx7tTUv7XAqHV5xmwMf3RtWWsekGgW6ZFzL2jRSmXnkcaHUFBCNRNBGsnYzjw52tkPrVNk",
     "42VgmDp7TvM9HgsggqNv52AiecCdNBr8i1sBiuwDS4cTjvNx1qAdD3SBrnRf7MFyjArFi9tPhVS7odboNz1xgryi"
   ],
+  "tips": [
+    {
+      "kind": "outside-pool",
+      "title": "53% of the measurable cost never reached the pool",
+      "text": "On 13 single-pool swaps, $56.86 of $107.47 went to protocol, creator or bot fees and tips rather than to price impact. That part depends on the app or bot that built the transactions and its fee settings, not on how the market moved."
+    },
+    {
+      "kind": "thin-pools",
+      "title": "10 swaps cost more than 1% in pools under $50k liquidity",
+      "text": "Together they moved $1,243.42 and cost $43.39 (+349 bps); $17.41 of it was lost inside the pool on the 9 swaps where that can be split. The largest was 0.8% of its pool's liquidity as CoinGecko shows it now. Price impact grows with order size relative to pool depth: the same order in a deeper pool, or split into smaller orders, moves the price less."
+    },
+    {
+      "kind": "token",
+      "title": "Punch accounts for 38% of the cost",
+      "text": "3 swaps in Punch: $43.74 on $1,565.63 traded (+279 bps)."
+    },
+    {
+      "kind": "range",
+      "title": "12 of 15 fills were worse than every trade that minute",
+      "text": "Their price was outside the low–high range of the pool's own minute candle. Market moves inside the minute cannot explain that part; fees charged on top of the pool price can."
+    }
+  ],
   "usage": {
     "rpcCalls": 26,
     "coingeckoCalls": 0

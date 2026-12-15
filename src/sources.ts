@@ -1,0 +1,208 @@
+// Network clients for Solana RPC and the CoinGecko onchain API.
+// They talk through a tiny Http interface so the Worker, the CLI (curl) and the tests (fixtures)
+// can each provide their own transport.
+
+import type { Candle } from "./price";
+import type { RpcTransaction } from "./parse";
+
+export interface HttpResult {
+  status: number;
+  body: any;
+  /** True when the answer came from a cache (no request spent against the rate limit). */
+  cached?: boolean;
+}
+export interface Http {
+  get(url: string, headers: Record<string, string>, cacheTtlSec?: number): Promise<HttpResult>;
+  post(url: string, body: unknown): Promise<HttpResult>;
+}
+
+export interface Config {
+  rpcUrl: string;
+  /** Base for onchain endpoints, e.g. https://api.coingecko.com/api/v3/onchain */
+  onchainBase: string;
+  headers: Record<string, string>;
+  /** Human label of the data source, shown in the report. */
+  sourceLabel: string;
+  /** Minimum gap between live CoinGecko requests (Demo and keyless allow about 30 per minute). */
+  minIntervalMs: number;
+  solUsdPool: string;
+}
+
+export interface Env {
+  SOLANA_RPC_URL?: string;
+  COINGECKO_API_KEY?: string;
+  COINGECKO_PRO_API_KEY?: string;
+  COINGECKO_ONCHAIN_BASE?: string;
+  SOL_USD_POOL?: string;
+}
+
+/** Orca SOL/USDC whirlpool: deep, always trading, used to price SOL in USD per minute. */
+export const DEFAULT_SOL_USD_POOL = "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE";
+
+export function configFrom(env: Env): Config {
+  const rpcUrl = env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com";
+  const solUsdPool = env.SOL_USD_POOL || DEFAULT_SOL_USD_POOL;
+  if (env.COINGECKO_PRO_API_KEY) {
+    return {
+      rpcUrl,
+      solUsdPool,
+      onchainBase: env.COINGECKO_ONCHAIN_BASE || "https://pro-api.coingecko.com/api/v3/onchain",
+      headers: { "x-cg-pro-api-key": env.COINGECKO_PRO_API_KEY, accept: "application/json" },
+      sourceLabel: "CoinGecko API (Pro)",
+      minIntervalMs: 150,
+    };
+  }
+  if (env.COINGECKO_API_KEY) {
+    return {
+      rpcUrl,
+      solUsdPool,
+      onchainBase: env.COINGECKO_ONCHAIN_BASE || "https://api.coingecko.com/api/v3/onchain",
+      headers: { "x-cg-demo-api-key": env.COINGECKO_API_KEY, accept: "application/json" },
+      sourceLabel: "CoinGecko API (Demo)",
+      minIntervalMs: 2100,
+    };
+  }
+  return {
+    rpcUrl,
+    solUsdPool,
+    // GeckoTerminal is CoinGecko's keyless onchain API: same JSON:API responses, no /onchain prefix.
+    onchainBase: env.COINGECKO_ONCHAIN_BASE || "https://api.geckoterminal.com/api/v2",
+    headers: { accept: "application/json" },
+    sourceLabel: "CoinGecko onchain data (GeckoTerminal public API, no key)",
+    minIntervalMs: 2100,
+  };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Counts calls so the report can show how many requests an audit took. */
+export interface Usage {
+  rpcCalls: number;
+  coingeckoCalls: number;
+}
+
+// ---------------- Solana RPC ----------------
+
+export class Solana {
+  constructor(
+    private http: Http,
+    private url: string,
+    private usage: Usage,
+  ) {}
+
+  private async call(method: string, params: unknown[]): Promise<any> {
+    for (let attempt = 0; ; attempt++) {
+      this.usage.rpcCalls++;
+      const r = await this.http.post(this.url, { jsonrpc: "2.0", id: 1, method, params });
+      const rateLimited = r.status === 429 || r.body?.error?.code === 429;
+      if (rateLimited && attempt < 4) {
+        await sleep(1500 * (attempt + 1));
+        continue;
+      }
+      if (r.status !== 200 || r.body?.error) {
+        throw new Error(`Solana RPC ${method} failed: ${r.body?.error?.message ?? `HTTP ${r.status}`}`);
+      }
+      return r.body.result;
+    }
+  }
+
+  async signatures(wallet: string, limit: number): Promise<Array<{ signature: string; err: unknown; blockTime: number | null }>> {
+    return this.call("getSignaturesForAddress", [wallet, { limit }]);
+  }
+
+  /** jsonParsed transaction. Asks for versions up to 1 (v1 transactions exist on mainnet); falls back to 0 for RPCs that refuse 1. */
+  async transaction(signature: string): Promise<RpcTransaction | null> {
+    const params = (v: number) => [signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: v, commitment: "confirmed" }];
+    try {
+      return await this.call("getTransaction", params(1));
+    } catch (e) {
+      if (/maxSupportedTransactionVersion|invalid param/i.test((e as Error).message)) {
+        return this.call("getTransaction", params(0));
+      }
+      throw e;
+    }
+  }
+}
+
+// ---------------- CoinGecko onchain ----------------
+
+export interface PoolInfo {
+  address: string;
+  name: string;
+  dex: string;
+  reserveUsd: number;
+  baseMint: string;
+  quoteMint: string;
+}
+
+export interface OhlcvResult {
+  candles: Candle[];
+  baseSymbol?: string;
+  quoteSymbol?: string;
+  baseMint?: string;
+  quoteMint?: string;
+}
+
+export class CoinGecko {
+  constructor(
+    private http: Http,
+    private cfg: Config,
+    private usage: Usage,
+  ) {}
+
+  private lastLive = 0;
+
+  private async get(path: string, ttl: number): Promise<any> {
+    const url = this.cfg.onchainBase + path;
+    for (let attempt = 0; ; attempt++) {
+      const wait = this.lastLive + this.cfg.minIntervalMs - Date.now();
+      if (wait > 0) await sleep(wait);
+      const r = await this.http.get(url, this.cfg.headers, ttl);
+      if (!r.cached) {
+        this.lastLive = Date.now();
+        this.usage.coingeckoCalls++;
+      }
+      if (r.status === 429 && attempt < 4) {
+        await sleep(5000 * (attempt + 1));
+        continue;
+      }
+      if (r.status === 404) return null;
+      if (r.status !== 200) throw new Error(`CoinGecko ${path.split("?")[0]} failed: HTTP ${r.status}`);
+      return r.body;
+    }
+  }
+
+  /** GET /onchain/networks/solana/tokens/{mint}/pools — the token's pools, top ones first. */
+  async tokenPools(mint: string): Promise<PoolInfo[]> {
+    const body = await this.get(`/networks/solana/tokens/${mint}/pools?page=1`, 3600);
+    if (!body?.data) return [];
+    return body.data.map((p: any) => ({
+      address: p.attributes.address,
+      name: p.attributes.name,
+      dex: p.relationships?.dex?.data?.id ?? "",
+      reserveUsd: Number(p.attributes.reserve_in_usd ?? 0),
+      baseMint: String(p.relationships?.base_token?.data?.id ?? "").replace(/^solana_/, ""),
+      quoteMint: String(p.relationships?.quote_token?.data?.id ?? "").replace(/^solana_/, ""),
+    }));
+  }
+
+  /**
+   * GET /onchain/networks/solana/pools/{pool}/ohlcv/minute — 1-minute candles in USD for `mint`'s side
+   * of the pool, ending before `beforeTs`.
+   */
+  async minuteCandles(pool: string, mint: string, beforeTs: number, limit: number): Promise<OhlcvResult> {
+    const past = beforeTs < Date.now() / 1000 - 300;
+    const path =
+      `/networks/solana/pools/${pool}/ohlcv/minute?aggregate=1&before_timestamp=${beforeTs}` +
+      `&limit=${limit}&currency=usd&token=${mint}`;
+    const body = await this.get(path, past ? 86400 : 60);
+    const list: Candle[] = body?.data?.attributes?.ohlcv_list ?? [];
+    return {
+      candles: list.map((c) => c.map(Number) as Candle).sort((a, b) => a[0] - b[0]),
+      baseSymbol: body?.meta?.base?.symbol,
+      quoteSymbol: body?.meta?.quote?.symbol,
+      baseMint: body?.meta?.base?.address,
+      quoteMint: body?.meta?.quote?.address,
+    };
+  }
+}

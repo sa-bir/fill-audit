@@ -1,0 +1,13 @@
+name = "fill-audit"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[vars]
+# Signatures scanned per audit when the page does not say (max 50).
+AUDIT_DEFAULT_LIMIT = "25"
+# Secrets (never in this file): wrangler secret put COINGECKO_API_KEY / COINGECKO_PRO_API_KEY / SOLANA_RPC_URL

@@ -1,0 +1,22 @@
+{
+  "name": "fill-audit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fill Audit by Akratos: execution-quality (slippage) report for any Solana wallet, priced with CoinGecko onchain data",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "audit": "tsx scripts/audit.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "@types/node": "^20.19.43",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "wrangler": "^4.0.0"
+  }
+}

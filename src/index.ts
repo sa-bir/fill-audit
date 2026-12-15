@@ -32,6 +32,7 @@ function workerHttp(ctx: ExecutionContext): Http {
       if (cached) {
         const body = await cached.json();
         memo.set(url, { at: Date.now(), body, status: 200 });
+        while (memo.size > 400) memo.delete(memo.keys().next().value!);
         return { status: 200, body, cached: true };
       }
       const res = await fetch(url, { headers });
@@ -44,6 +45,8 @@ function workerHttp(ctx: ExecutionContext): Http {
       }
       if (res.status === 200 && body) {
         memo.set(url, { at: Date.now(), body, status: 200 });
+        // Keep isolate memory bounded: drop the oldest answers (Map keeps insertion order).
+        while (memo.size > 400) memo.delete(memo.keys().next().value!);
         ctx.waitUntil(
           cache.put(key, new Response(text, { headers: { "content-type": "application/json", "cache-control": `public, max-age=${ttl}` } })),
         );

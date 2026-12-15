@@ -1,4 +1,4 @@
-// Exit cost for the Exit Radar: what a round trip (buy, then sell straight back) loses at a given size.
+// Exit cost for the Exit Radar: what a round trip loses at a given size, on two quotes taken at the same moment (buy, and sell what the buy pays out).
 //
 // Two figures are computed for each size and kept apart:
 //
@@ -51,8 +51,9 @@ export const RETRY_AFTER_429_MS = 1_500;
 export const MAX_RETRY_WAIT_MS = 5_000;
 /** Printed with the exit cost on every sheet. */
 export const EXIT_COST_CAVEAT =
-  'Executable Jupiter quotes at one moment: USDC to the token and straight back. Includes pool fees and price impact of both legs; ' +
-  "excludes network fees, priority fees and the bot's fee. A later trade can get a different price.";
+  'Two executable Jupiter quotes taken at the same moment against the market as it stands: USDC to the token, and the tokens that buy pays out back to USDC. ' +
+  'It is the cost of buying now and selling later with the pools back where they are; an immediate sell would recover part of your own price impact. ' +
+  "Includes pool fees and price impact of both legs; excludes network fees, priority fees and the bot's fee. One sample: a later quote can differ.";
 
 const SOLANA_ADDRESS_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const UNITS_RE = /^[0-9]{1,40}$/;

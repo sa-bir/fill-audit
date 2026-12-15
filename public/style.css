@@ -139,3 +139,12 @@ summary { cursor: pointer; }
 #exitReasons { margin: 6px 0 0; }
 @media (max-width: 560px) { .h2big { font-size: 20px; } }
 #exitMetrics td:last-child, #exitSizes td:last-child { white-space: normal; min-width: 160px; font-size: 12px; }
+.verdict-row { flex-wrap: wrap; }
+.verdict-note { font-size: 12px; }
+#exitEstimateNote { margin-top: 6px; }
+/* By token and By route must fit a 390px screen without cutting the last column off. */
+@media (max-width: 560px) {
+  #byToken td, #byToken th, #byVenue td, #byVenue th { padding: 6px 4px; font-size: 12px; }
+  #byToken th:nth-child(2), #byToken td:nth-child(2), #byVenue th:nth-child(2), #byVenue td:nth-child(2) { display: none; }
+  #byVenue td:first-child { white-space: normal; }
+}

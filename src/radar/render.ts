@@ -369,8 +369,8 @@ export function renderList(view: ListView): string {
     );
     if (exits !== null) {
       out.push(
-        `Round trip ${fmtUsd(exits.sizeUsd)} (${CALCULATION_LABEL}): what buying ${fmtUsd(exits.sizeUsd)} of the token with USDC and selling it straight back loses, ` +
-          'on two executable Jupiter quotes at one moment. Pool fees and price impact of both legs; no network fee, no bot fee. ' +
+        `Round trip ${fmtUsd(exits.sizeUsd)} (${CALCULATION_LABEL}): what buying ${fmtUsd(exits.sizeUsd)} of the token with USDC and selling what that buy pays out loses, ` +
+          'on two executable Jupiter quotes taken at the same moment against the market as it stands. Pool fees and price impact of both legs; no network fee, no bot fee. ' +
           'NO ROUTE = Jupiter has no route for a leg: you may not be able to get out.',
       );
       out.push('A list row cannot show the authorities, the holders or other sizes. Run the radar on a mint for its full sheet.');

@@ -5,6 +5,10 @@
   const walletInput = $("wallet");
   const statusEl = $("status");
   const reportEl = $("report");
+  // One audit scans the wallet's last 25 transactions (the Worker clamps anything larger to 25).
+  const AUDIT_LIMIT = 25;
+  // Reasons the Worker gives when an audit ran out of its request budget (src/audit.ts).
+  const BUDGET_REASONS = ["not priced (request budget)", "not read (request budget)"];
   let phantomWallet = null; // set when the address came from Phantom: the share text then says "my"
 
   // ---------- formatting ----------
@@ -84,7 +88,7 @@
     busy = true;
     $("go").disabled = true;
     reportEl.hidden = true;
-    const limit = $("limit").value;
+    const limit = AUDIT_LIMIT;
     history.replaceState(null, "", `/?wallet=${encodeURIComponent(wallet)}&limit=${limit}`);
     const started = Date.now();
     const secs = () => Math.round((Date.now() - started) / 1000);
@@ -137,6 +141,18 @@
     }
   }
 
+  // Why swaps have no price, counted from each row's own reason: out of request budget is not "no market data".
+  function notPricedText(r) {
+    const rows = r.swaps.filter((s) => !s.priced);
+    if (!rows.length) return "";
+    const budget = rows.filter((s) => BUDGET_REASONS.includes(s.reason)).length;
+    const market = rows.length - budget;
+    return (
+      (market ? ` · ${market} not priced (no market price; the reason is on each row)` : "") +
+      (budget ? ` · ${budget} not priced (this audit's request budget was used up; not a market fact)` : "")
+    );
+  }
+
   function progressText(p) {
     if (p.stage === "signatures") return "Reading recent transactions from Solana…";
     if (p.stage === "transactions") return `Reading transactions from Solana: ${p.done}/${p.total}…`;
@@ -172,10 +188,10 @@
     }
     $("subline").textContent =
       `${r.scanned} transactions scanned · ${t.swaps} swaps found · ${t.priced} priced` +
-      (t.notPriced ? ` · ${t.notPriced} not priced (no market candle)` : "") +
+      notPricedText(r) +
       (t.outliers ? ` · ${t.outliers} left out as likely pricing gaps` : "") +
       ` · network fees ${t.networkFeesSol.toFixed(4)} SOL (not included)` +
-      (r.cache && r.cache.hit ? ` · same audit from ${r.cache.ageSec} s ago (kept 5 min)` : "");
+      (r.cache && r.cache.hit ? ` · same audit from ${r.cache.ageSec} s ago (kept up to 5 min by the server that answered)` : "");
 
     $("kNotional").textContent = usd(t.notionalUsd, 0);
     $("kBps").textContent = bps(t.avgBps);
@@ -228,7 +244,7 @@
     return head;
   }
   function renderShare(r) {
-    const url = `${location.origin}/?wallet=${encodeURIComponent(r.wallet)}&limit=${r.scanned > 25 ? 50 : 25}`;
+    const url = `${location.origin}/?wallet=${encodeURIComponent(r.wallet)}&limit=${AUDIT_LIMIT}`;
     const head = shareText(r);
     const x = $("shareX");
     x.hidden = !head;
@@ -371,6 +387,13 @@
 
   // ---------- exit check (before you buy) ----------
   const pct = (n, d = 2) => (n == null ? "–" : n.toFixed(d) + "%");
+  // Whole dollars without cents, anything else with them ($2.50, not $3).
+  const sizeLabel = (n) => usd(n, Number.isInteger(n) ? 0 : 2);
+  // The usd value of a link: plain digits with at most two decimals, 1 to 25,000 (as the Worker accepts); else $200.
+  function sizeFromUrl(raw) {
+    const n = /^\d{1,5}(\.\d{1,2})?$/.test(raw || "") ? Number(raw) : NaN;
+    return n >= 1 && n <= 25000 ? n : 200;
+  }
   const exitStatus = $("exitStatus");
   const exitReport = $("exitReport");
   function exitStatusShow(text, isErr) {
@@ -380,9 +403,12 @@
   }
   async function runExit(mint, usdSize) {
     $("exitMint").value = mint;
-    if ([...$("exitUsd").options].some((o) => o.value === String(usdSize))) $("exitUsd").value = String(usdSize);
+    // A size from a link that is not one of the listed sizes becomes an option, so the form shows what was checked.
+    const sizes = $("exitUsd");
+    if (![...sizes.options].some((o) => o.value === String(usdSize))) sizes.append(el("option", { value: String(usdSize) }, sizeLabel(usdSize)));
+    sizes.value = String(usdSize);
     exitReport.hidden = true;
-    exitStatusShow(`Reading CoinGecko onchain data and quoting a $${usdSize.toLocaleString("en-US")} round trip on Jupiter…`);
+    exitStatusShow(`Reading CoinGecko onchain data and quoting a ${sizeLabel(usdSize)} round trip on Jupiter…`);
     $("exitGo").disabled = true;
     history.replaceState(null, "", `/?exit=${encodeURIComponent(mint)}&usd=${usdSize}`);
     try {
@@ -407,11 +433,12 @@
     head.textContent = "";
     if (me && me.executableLossPct.value != null) {
       head.append(
-        `A $${s.sizeUsd.toLocaleString("en-US")} round trip loses `,
+        `A ${sizeLabel(s.sizeUsd)} round trip loses `,
         el("span", { class: "num" }, pct(me.executableLossPct.value)),
-        me.reserveImpliedLossPct.value != null ? `; the pool's reserve implies ${pct(me.reserveImpliedLossPct.value)}` : ""
+        " on two Jupiter quotes taken at the same moment",
+        me.reserveImpliedLossPct.value != null ? `; deepest pool alone, no fees (estimate): ${pct(me.reserveImpliedLossPct.value)}` : ""
       );
-    } else head.append(`No executable round trip at $${s.sizeUsd.toLocaleString("en-US")}`);
+    } else head.append(`No executable quotes for a round trip at ${sizeLabel(s.sizeUsd)}`);
     $("exitSentence").textContent = s.sentence;
     $("exitBot").href = s.deepLink;
     const reasons = $("exitReasons");
@@ -423,7 +450,7 @@
     const t = $("exitSizes");
     t.textContent = "";
     t.append(
-      el("tr", {}, el("th", {}, "Size"), el("th", { class: "r" }, "You get back"), el("th", { class: "r" }, "Real round trip"), el("th", { class: "r" }, "Reserve implies"), el("th", { class: "r" }, "Gap"), el("th", {}, "Jupiter route (buy → sell)"))
+      el("tr", {}, el("th", {}, "Size"), el("th", { class: "r" }, "You get back"), el("th", { class: "r" }, "Round trip on Jupiter quotes"), el("th", { class: "r" }, "Deepest pool alone, no fees (estimate)"), el("th", { class: "r" }, "Gap"), el("th", {}, "Jupiter route (buy → sell)"))
     );
     for (const x of (s.exit && s.exit.sizes) || []) {
       const real = x.executableLossPct.value;
@@ -432,7 +459,7 @@
         el(
           "tr",
           { class: x.isUserSize ? "worst" : "" },
-          el("td", {}, usd(x.sizeUsd, 0) + (x.isUserSize ? " (yours)" : "")),
+          el("td", {}, sizeLabel(x.sizeUsd) + (x.isUserSize ? " (yours)" : "")),
           el("td", { class: "r" }, x.usdBack == null ? "–" : usd(x.usdBack)),
           el("td", { class: "r" + (real != null && real > 0 ? " pos" : "") }, real == null ? "no quote" : pct(real)),
           el("td", { class: "r" }, pct(x.reserveImpliedLossPct.value)),
@@ -477,8 +504,7 @@
 
   // ---------- start ----------
   const q = new URLSearchParams(location.search);
-  if (q.get("exit")) runExit(q.get("exit"), Math.max(1, Math.min(25000, Number(q.get("usd")) || 200)));
-  if (q.get("limit")) $("limit").value = q.get("limit") === "50" ? "50" : "25";
+  if (q.get("exit")) runExit(q.get("exit"), sizeFromUrl(q.get("usd")));
   if (q.get("sample")) loadSample();
   else if (q.get("wallet")) {
     walletInput.value = q.get("wallet");

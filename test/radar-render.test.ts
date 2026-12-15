@@ -456,7 +456,7 @@ describe('renderList', () => {
     expect(skynet).toBe('2s9ycNwMgVCB4SWtXmTu14w1ospd88MVYZdHLVEHLdVC');
     // One CoinGecko source and four Jupiter requests: the two quotes of TWO and the two that failed.
     expect(footer(text).map((r) => r.provider)).toEqual(['CoinGecko', 'Jupiter', 'Jupiter', 'Jupiter', 'Jupiter']);
-    expect(text).toContain(`Round trip $200 (${CALCULATION_LABEL}): what buying $200 of the token with USDC and selling it straight back loses`);
+    expect(text).toContain(`Round trip $200 (${CALCULATION_LABEL}): what buying $200 of the token with USDC and selling what that buy pays out loses, on two executable Jupiter quotes taken at the same moment against the market as it stands.`);
     expect(text).toContain('A list row cannot show the authorities, the holders or other sizes.');
 
     const json = JSON.parse(listToJson({ ...view, exits: { sizeUsd: 200, byMint } })) as { roundTripSizeUsd: number; rows: { roundTrip: ExitCostAtSize | null }[] };

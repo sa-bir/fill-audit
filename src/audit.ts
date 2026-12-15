@@ -6,6 +6,14 @@ import { CoinGecko, Solana, type Config, type Http, type PoolInfo, type Usage } 
 
 export interface AuditOptions {
   limit: number; // signatures to scan
+  /** Called as the audit moves on, for a progress line on the page. */
+  onProgress?: (p: Progress) => void;
+}
+
+export interface Progress {
+  stage: "signatures" | "transactions" | "pools" | "candles" | "done";
+  done: number;
+  total: number;
 }
 
 export type Confidence = "high" | "medium" | "low";
@@ -72,6 +80,8 @@ export const OUTLIER_BPS = 5000;
 const LOW_LIQUIDITY_USD = 10_000;
 const MEDIUM_LIQUIDITY_USD = 50_000;
 const MAX_SIGNATURES = 50;
+/** A pool the swap traded in is used as the reference only if CoinGecko shows at least this much liquidity. */
+const TRADED_POOL_MIN_USD = 5_000;
 
 export function isWallet(s: string): boolean {
   return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
@@ -82,8 +92,10 @@ export async function runAudit(wallet: string, cfg: Config, http: Http, opts: Au
   const sol = new Solana(http, cfg.rpcUrl, usage);
   const cg = new CoinGecko(http, cfg, usage);
   const limit = Math.max(1, Math.min(MAX_SIGNATURES, Math.floor(opts.limit)));
+  const progress = opts.onProgress ?? (() => {});
 
   // 1. Recent signatures, successful only.
+  progress({ stage: "signatures", done: 0, total: 1 });
   const sigs = await sol.signatures(wallet, limit);
   const skipped: Report["skipped"] = [];
   const ok = sigs.filter((s) => {
@@ -94,6 +106,8 @@ export async function runAudit(wallet: string, cfg: Config, http: Http, opts: Au
   const parallel = cfg.rpcUrl.includes("api.mainnet-beta.solana.com") ? 1 : 5;
   const fetched: Array<RpcTransaction | null> = new Array(ok.length).fill(null);
   let next = 0;
+  let got = 0;
+  progress({ stage: "transactions", done: 0, total: ok.length });
   await Promise.all(
     Array.from({ length: Math.min(parallel, ok.length) }, async () => {
       while (next < ok.length) {
@@ -104,6 +118,7 @@ export async function runAudit(wallet: string, cfg: Config, http: Http, opts: Au
         } catch (e) {
           skipped.push({ signature: ok[i].signature, reason: (e as Error).message });
         }
+        progress({ stage: "transactions", done: ++got, total: ok.length });
       }
     }),
   );
@@ -117,8 +132,12 @@ export async function runAudit(wallet: string, cfg: Config, http: Http, opts: Au
     else skipped.push({ signature: r.signature, reason: r.reason });
   }
 
-  return priceSwaps(wallet, swaps, skipped, sigs.length, cg, cfg, usage);
+  const report = await priceSwaps(wallet, swaps, skipped, sigs.length, cg, cfg, usage, progress);
+  progress({ stage: "done", done: 1, total: 1 });
+  return report;
 }
+
+type Series = { pool: PoolInfo | null; candles: Candle[]; symbol: string; tradedHere: boolean; error?: string };
 
 export async function priceSwaps(
   wallet: string,
@@ -128,6 +147,7 @@ export async function priceSwaps(
   cg: CoinGecko,
   cfg: Config,
   usage: Usage,
+  progress: (p: Progress) => void = () => {},
 ): Promise<Report> {
   // Mints that need a market price (stables are taken at $1, SOL comes from the SOL/USD pool).
   const timesByMint = new Map<string, number[]>();
@@ -143,39 +163,106 @@ export async function priceSwaps(
     for (const p of s.poolCandidates) candidatesByMint.get(token)!.add(p);
   }
 
-  // 3. Pick a pool per token (CoinGecko /tokens/{mint}/pools) and fetch minute candles per time window.
-  const series = new Map<string, { pool: PoolInfo | null; candles: Candle[]; symbol: string; tradedHere: boolean; error?: string }>();
-  for (const [mint, times] of timesByMint) {
-    let pool: PoolInfo | null = null;
-    let tradedHere = false;
+  // 3. Pick a pool per token and fetch minute candles per time window. CoinGecko calls run in parallel
+  //    behind the shared rate gate:
+  //    a. one /pools/multi lookup (per 30 pools) for every pool the swaps actually traded in;
+  //    b. /tokens/{mint}/pools only for tokens whose traded pool is not listed there with enough liquidity;
+  //    c. one /ohlcv/minute request per token and time window (a window covers up to ~1000 minutes of swaps).
+  const series = new Map<string, Series>();
+  const mints = [...timesByMint.keys()];
+  const plannedCandles = mints.reduce((a, m) => a + timeWindows(timesByMint.get(m)!).length, 0);
+  let calls = 0;
+  let planned = plannedCandles;
+  const tick = () => progress({ stage: "candles", done: calls, total: planned });
+
+  const fetchCandles = async (mint: string, pool: PoolInfo, tradedHere: boolean): Promise<Series> => {
     let symbol = mint === WSOL_MINT ? "SOL" : short(mint);
-    try {
-      if (mint === WSOL_MINT) {
-        pool = { address: cfg.solUsdPool, name: "SOL / USDC", dex: "", reserveUsd: 0, baseMint: WSOL_MINT, quoteMint: "" };
-      } else {
-        const pools = await cg.tokenPools(mint);
-        const pick = choosePool(pools, mint, candidatesByMint.get(mint) ?? new Set());
-        pool = pick.pool;
-        tradedHere = pick.tradedHere;
-      }
-      if (!pool) {
-        series.set(mint, { pool: null, candles: [], symbol, tradedHere, error: "CoinGecko lists no pool for this token" });
-        continue;
-      }
-      const candles: Candle[] = [];
-      for (const [from, to] of timeWindows(times)) {
+    const windows = timeWindows(timesByMint.get(mint)!);
+    const results = await Promise.all(
+      windows.map(async ([from, to]) => {
         const want = (to - from) / 60 + 1 + 16;
         const r = await cg.minuteCandles(pool.address, mint, to + 60, Math.min(1000, want));
-        candles.push(...r.candles);
-        if (r.baseMint === mint && r.baseSymbol) symbol = r.baseSymbol;
-        else if (r.quoteMint === mint && r.quoteSymbol) symbol = r.quoteSymbol;
-      }
-      if (mint === WSOL_MINT) symbol = "SOL";
-      series.set(mint, { pool, candles: dedupe(candles), symbol, tradedHere });
-    } catch (e) {
-      series.set(mint, { pool, candles: [], symbol, tradedHere, error: (e as Error).message });
+        calls++;
+        tick();
+        return r;
+      }),
+    );
+    const candles: Candle[] = [];
+    for (const r of results) {
+      candles.push(...r.candles);
+      if (r.baseMint === mint && r.baseSymbol) symbol = r.baseSymbol;
+      else if (r.quoteMint === mint && r.quoteSymbol) symbol = r.quoteSymbol;
     }
-  }
+    if (mint === WSOL_MINT) symbol = "SOL";
+    return { pool, candles: dedupe(candles), symbol, tradedHere };
+  };
+
+  const settle = async (mint: string, work: () => Promise<Series>) => {
+    try {
+      series.set(mint, await work());
+    } catch (e) {
+      const prev = series.get(mint);
+      series.set(mint, {
+        pool: prev?.pool ?? null,
+        candles: [],
+        symbol: mint === WSOL_MINT ? "SOL" : short(mint),
+        tradedHere: prev?.tradedHere ?? false,
+        error: (e as Error).message,
+      });
+    }
+  };
+
+  const tokenMints = mints.filter((m) => m !== WSOL_MINT);
+  const tradedPools = [...new Set(tokenMints.flatMap((m) => [...(candidatesByMint.get(m) ?? [])]))];
+  const chunks: string[][] = [];
+  for (let i = 0; i < tradedPools.length; i += 30) chunks.push(tradedPools.slice(i, i + 30));
+  planned += chunks.length;
+  progress({ stage: "pools", done: 0, total: planned });
+
+  const solWork = timesByMint.has(WSOL_MINT)
+    ? settle(WSOL_MINT, () =>
+        fetchCandles(WSOL_MINT, { address: cfg.solUsdPool, name: "SOL / USDC", dex: "", reserveUsd: 0, baseMint: WSOL_MINT, quoteMint: "" }, false),
+      )
+    : Promise.resolve();
+
+  const tokenWork = (async () => {
+    // a. The traded pools, in one request per 30. A failure here only means falling back to b.
+    const listed: PoolInfo[] = [];
+    await Promise.all(
+      chunks.map(async (c) => {
+        try {
+          listed.push(...(await cg.poolsMulti(c)));
+        } catch {
+          /* fall back to /tokens/{mint}/pools */
+        }
+        calls++;
+        tick();
+      }),
+    );
+    await Promise.all(
+      tokenMints.map((mint) =>
+        settle(mint, async () => {
+          const candidates = candidatesByMint.get(mint) ?? new Set<string>();
+          let pick = choosePool(listed, mint, candidates);
+          if (!(pick.pool && pick.tradedHere && pick.pool.reserveUsd >= TRADED_POOL_MIN_USD)) {
+            // b. Not found (or too thin): the token's top pools, as before.
+            planned++;
+            const pools = await cg.tokenPools(mint);
+            calls++;
+            tick();
+            pick = choosePool(pools, mint, candidates);
+          }
+          if (!pick.pool) {
+            return { pool: null, candles: [], symbol: short(mint), tradedHere: pick.tradedHere, error: "CoinGecko lists no pool for this token" };
+          }
+          series.set(mint, { pool: pick.pool, candles: [], symbol: short(mint), tradedHere: pick.tradedHere });
+          return fetchCandles(mint, pick.pool, pick.tradedHere);
+        }),
+      ),
+    );
+  })();
+
+  await Promise.all([solWork, tokenWork]);
 
   const symbolOf = (mint: string) =>
     mint === WSOL_MINT ? "SOL" : STABLE_MINTS.has(mint) ? (mint.startsWith("EPj") ? "USDC" : "USDT") : series.get(mint)?.symbol ?? short(mint);
@@ -281,7 +368,7 @@ function refFor(mint: string, t: number, series: Map<string, { candles: Candle[]
 export function choosePool(pools: PoolInfo[], mint: string, candidates: Set<string>): { pool: PoolInfo | null; tradedHere: boolean } {
   const withMint = pools.filter((p) => p.baseMint === mint || p.quoteMint === mint);
   const traded = withMint.filter((p) => candidates.has(p.address)).sort((a, b) => b.reserveUsd - a.reserveUsd);
-  if (traded[0] && traded[0].reserveUsd >= 5_000) return { pool: traded[0], tradedHere: true };
+  if (traded[0] && traded[0].reserveUsd >= TRADED_POOL_MIN_USD) return { pool: traded[0], tradedHere: true };
   const quoted = withMint
     .filter((p) => QUOTE_MINTS.has(p.baseMint === mint ? p.quoteMint : p.baseMint))
     .sort((a, b) => b.reserveUsd - a.reserveUsd);

@@ -23,8 +23,10 @@ export interface Config {
   headers: Record<string, string>;
   /** Human label of the data source, shown in the report. */
   sourceLabel: string;
-  /** Minimum gap between live CoinGecko requests (Demo and keyless allow about 30 per minute). */
+  /** Minimum gap between two live CoinGecko requests. */
   minIntervalMs: number;
+  /** Live CoinGecko requests allowed in any 60 s window (Demo and keyless allow 30 per minute; we keep headroom). */
+  perMinute: number;
   solUsdPool: string;
 }
 
@@ -49,7 +51,8 @@ export function configFrom(env: Env): Config {
       onchainBase: env.COINGECKO_ONCHAIN_BASE || "https://pro-api.coingecko.com/api/v3/onchain",
       headers: { "x-cg-pro-api-key": env.COINGECKO_PRO_API_KEY, accept: "application/json" },
       sourceLabel: "CoinGecko API (Pro)",
-      minIntervalMs: 150,
+      minIntervalMs: 50,
+      perMinute: 400,
     };
   }
   if (env.COINGECKO_API_KEY) {
@@ -59,7 +62,8 @@ export function configFrom(env: Env): Config {
       onchainBase: env.COINGECKO_ONCHAIN_BASE || "https://api.coingecko.com/api/v3/onchain",
       headers: { "x-cg-demo-api-key": env.COINGECKO_API_KEY, accept: "application/json" },
       sourceLabel: "CoinGecko API (Demo)",
-      minIntervalMs: 2100,
+      minIntervalMs: 250,
+      perMinute: 25,
     };
   }
   return {
@@ -69,11 +73,56 @@ export function configFrom(env: Env): Config {
     onchainBase: env.COINGECKO_ONCHAIN_BASE || "https://api.geckoterminal.com/api/v2",
     headers: { accept: "application/json" },
     sourceLabel: "CoinGecko onchain data (GeckoTerminal public API, no key)",
-    minIntervalMs: 2100,
+    minIntervalMs: 500,
+    perMinute: 25,
   };
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Sliding-window rate gate: at most `perMinute` live requests in any 60 s, at least `gapMs` apart.
+ * One gate per API base and key, shared by every audit running in the same process / Worker isolate,
+ * so concurrent audits do not add up past the plan's limit. Requests answered from a cache give
+ * their slot back.
+ */
+export class RateGate {
+  private stamps: number[] = [];
+  constructor(
+    private perMinute: number,
+    private gapMs: number,
+  ) {}
+
+  async take(): Promise<number> {
+    for (;;) {
+      const now = Date.now();
+      while (this.stamps.length && this.stamps[0] <= now - 60_000) this.stamps.shift();
+      const last = this.stamps[this.stamps.length - 1] ?? -Infinity;
+      const gapWait = last + this.gapMs - now;
+      const windowWait = this.stamps.length >= this.perMinute ? this.stamps[0] + 60_000 - now : 0;
+      const wait = Math.max(gapWait, windowWait);
+      if (wait <= 0) {
+        this.stamps.push(now);
+        return now;
+      }
+      await sleep(wait);
+    }
+  }
+
+  /** Give a slot back (the request never reached the API). */
+  refund(stamp: number): void {
+    const i = this.stamps.lastIndexOf(stamp);
+    if (i >= 0) this.stamps.splice(i, 1);
+  }
+}
+
+const gates = new Map<string, RateGate>();
+function gateFor(cfg: Config): RateGate {
+  const key = `${cfg.onchainBase}|${JSON.stringify(cfg.headers)}|${cfg.perMinute}|${cfg.minIntervalMs}`;
+  let g = gates.get(key);
+  if (!g) gates.set(key, (g = new RateGate(cfg.perMinute, cfg.minIntervalMs)));
+  return g;
+}
 
 /** Counts calls so the report can show how many requests an audit took. */
 export interface Usage {
@@ -143,25 +192,34 @@ export interface OhlcvResult {
   quoteMint?: string;
 }
 
+function toPoolInfo(p: any): PoolInfo {
+  return {
+    address: p.attributes.address,
+    name: p.attributes.name,
+    dex: p.relationships?.dex?.data?.id ?? "",
+    reserveUsd: Number(p.attributes.reserve_in_usd ?? 0),
+    baseMint: String(p.relationships?.base_token?.data?.id ?? "").replace(/^solana_/, ""),
+    quoteMint: String(p.relationships?.quote_token?.data?.id ?? "").replace(/^solana_/, ""),
+  };
+}
+
 export class CoinGecko {
+  private gate: RateGate;
   constructor(
     private http: Http,
     private cfg: Config,
     private usage: Usage,
-  ) {}
-
-  private lastLive = 0;
+  ) {
+    this.gate = gateFor(cfg);
+  }
 
   private async get(path: string, ttl: number): Promise<any> {
     const url = this.cfg.onchainBase + path;
     for (let attempt = 0; ; attempt++) {
-      const wait = this.lastLive + this.cfg.minIntervalMs - Date.now();
-      if (wait > 0) await sleep(wait);
+      const slot = await this.gate.take();
       const r = await this.http.get(url, this.cfg.headers, ttl);
-      if (!r.cached) {
-        this.lastLive = Date.now();
-        this.usage.coingeckoCalls++;
-      }
+      if (r.cached) this.gate.refund(slot);
+      else this.usage.coingeckoCalls++;
       if (r.status === 429 && attempt < 4) {
         await sleep(5000 * (attempt + 1));
         continue;
@@ -173,18 +231,21 @@ export class CoinGecko {
     }
   }
 
+  /**
+   * GET /onchain/networks/solana/pools/multi/{addresses} — up to 30 pools in one request. Used to look up
+   * the pools the swaps actually traded in, so most tokens need no /tokens/{mint}/pools call.
+   */
+  async poolsMulti(addresses: string[]): Promise<PoolInfo[]> {
+    if (addresses.length === 0) return [];
+    const body = await this.get(`/networks/solana/pools/multi/${[...addresses].sort().join(",")}`, 3600);
+    return (body?.data ?? []).map(toPoolInfo);
+  }
+
   /** GET /onchain/networks/solana/tokens/{mint}/pools — the token's pools, top ones first. */
   async tokenPools(mint: string): Promise<PoolInfo[]> {
     const body = await this.get(`/networks/solana/tokens/${mint}/pools?page=1`, 3600);
     if (!body?.data) return [];
-    return body.data.map((p: any) => ({
-      address: p.attributes.address,
-      name: p.attributes.name,
-      dex: p.relationships?.dex?.data?.id ?? "",
-      reserveUsd: Number(p.attributes.reserve_in_usd ?? 0),
-      baseMint: String(p.relationships?.base_token?.data?.id ?? "").replace(/^solana_/, ""),
-      quoteMint: String(p.relationships?.quote_token?.data?.id ?? "").replace(/^solana_/, ""),
-    }));
+    return body.data.map(toPoolInfo);
   }
 
   /**

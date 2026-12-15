@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { choosePool, runAudit } from "../src/audit";
-import { configFrom } from "../src/sources";
+import { configFrom, RateGate, type Http } from "../src/sources";
 import { fixtureHttp } from "./helpers";
 
-const cfg = { ...configFrom({}), minIntervalMs: 0 };
+const cfg = { ...configFrom({}), minIntervalMs: 0, perMinute: 1e9 };
+
+/** Wraps a fixture transport and lists the CoinGecko paths it was asked for. */
+function counting(h: Http) {
+  const gets: string[] = [];
+  return { gets, http: { post: h.post, get: (u: string, hd: Record<string, string>, t?: number) => (gets.push(u), h.get(u, hd, t)) } as Http };
+}
 
 describe("runAudit on recorded wallet data", () => {
   it("wallet 41xq (bot user, PumpSwap): every number traces back to the fixture", async () => {
@@ -46,6 +52,55 @@ describe("runAudit on recorded wallet data", () => {
     expect(byVenue).toBeCloseTo(r.totals.costUsd, 6);
     expect(r.totals.avgBps).toBeGreaterThan(0);
     expect(r.totals.avgBps).toBeLessThan(200);
+  });
+});
+
+describe("CoinGecko request plan", () => {
+  it("looks up traded pools in one /pools/multi call and skips /tokens/{mint}/pools when they are listed", async () => {
+    const c = counting(fixtureHttp("wallet-41xq.json"));
+    const r = await runAudit("41xqFcw6vXW4wfoFNVWASmAaYkHejyKfUPCyu2xAojXc", cfg, c.http, { limit: 25 });
+    expect(r.totals.costUsd).toBeCloseTo(114.6, 1);
+    expect(c.gets.filter((u) => u.includes("/pools/multi/"))).toHaveLength(1);
+    expect(c.gets.filter((u) => /\/tokens\/[^/]+\/pools/.test(u))).toHaveLength(0);
+    expect(c.gets).toHaveLength(7); // was 11: 1 multi + 1 SOL/USD window + 5 token windows
+  });
+  it("falls back to /tokens/{mint}/pools for a token whose traded pool CoinGecko does not list", async () => {
+    const c = counting(fixtureHttp("wallet-53fu.json"));
+    const r = await runAudit("53FuyLA1aMkQZwh6nZp45w9GE1qwaoS5XXnFfLdrYini", cfg, c.http, { limit: 40 });
+    expect(r.totals.priced).toBe(22);
+    expect(c.gets.filter((u) => /\/tokens\/[^/]+\/pools/.test(u)).map((u) => u.split("/tokens/")[1].slice(0, 4))).toEqual(["Dfh5"]);
+  });
+  it("reports progress up to done", async () => {
+    const seen: string[] = [];
+    await runAudit("41xqFcw6vXW4wfoFNVWASmAaYkHejyKfUPCyu2xAojXc", cfg, fixtureHttp("wallet-41xq.json"), { limit: 25, onProgress: (p) => seen.push(p.stage) });
+    expect(seen[0]).toBe("signatures");
+    expect(seen).toContain("transactions");
+    expect(seen).toContain("candles");
+    expect(seen[seen.length - 1]).toBe("done");
+  });
+});
+
+describe("RateGate", () => {
+  it("lets requests through up to the per-minute budget, then waits for the window; refunds free a slot", async () => {
+    vi.useFakeTimers();
+    try {
+      const g = new RateGate(3, 100);
+      const times: number[] = [];
+      const t0 = Date.now();
+      const all = Promise.all([0, 1, 2, 3].map(() => g.take().then(() => times.push(Date.now() - t0))));
+      await vi.advanceTimersByTimeAsync(61_000);
+      await all;
+      expect(times.slice(0, 3)).toEqual([0, 100, 200]);
+      expect(times[3]).toBeGreaterThanOrEqual(60_000);
+      const g2 = new RateGate(1, 0);
+      g2.refund(await g2.take());
+      let done = false;
+      g2.take().then(() => (done = true));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -86,20 +86,28 @@ export async function runAudit(wallet: string, cfg: Config, http: Http, opts: Au
   // 1. Recent signatures, successful only.
   const sigs = await sol.signatures(wallet, limit);
   const skipped: Report["skipped"] = [];
-  const txs: RpcTransaction[] = [];
-  for (const s of sigs) {
-    if (s.err) {
-      skipped.push({ signature: s.signature, reason: "transaction failed onchain" });
-      continue;
-    }
-    try {
-      const tx = await sol.transaction(s.signature);
-      if (tx) txs.push(tx);
-      else skipped.push({ signature: s.signature, reason: "transaction not found by RPC" });
-    } catch (e) {
-      skipped.push({ signature: s.signature, reason: (e as Error).message });
-    }
-  }
+  const ok = sigs.filter((s) => {
+    if (s.err) skipped.push({ signature: s.signature, reason: "transaction failed onchain" });
+    return !s.err;
+  });
+  // The public RPC throttles getTransaction hard: one at a time there, a few in parallel on a private RPC.
+  const parallel = cfg.rpcUrl.includes("api.mainnet-beta.solana.com") ? 1 : 5;
+  const fetched: Array<RpcTransaction | null> = new Array(ok.length).fill(null);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(parallel, ok.length) }, async () => {
+      while (next < ok.length) {
+        const i = next++;
+        try {
+          fetched[i] = await sol.transaction(ok[i].signature);
+          if (!fetched[i]) skipped.push({ signature: ok[i].signature, reason: "transaction not found by RPC" });
+        } catch (e) {
+          skipped.push({ signature: ok[i].signature, reason: (e as Error).message });
+        }
+      }
+    }),
+  );
+  const txs = fetched.filter((t): t is RpcTransaction => t != null);
 
   // 2. Parse swaps.
   const swaps: ParsedSwap[] = [];

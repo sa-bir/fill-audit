@@ -167,6 +167,7 @@ export class CoinGecko {
         continue;
       }
       if (r.status === 404) return null;
+      if (r.status === 401 || r.status === 403) throw new Error(`CoinGecko refused the request (HTTP ${r.status}): check COINGECKO_API_KEY / COINGECKO_PRO_API_KEY`);
       if (r.status !== 200) throw new Error(`CoinGecko ${path.split("?")[0]} failed: HTTP ${r.status}`);
       return r.body;
     }

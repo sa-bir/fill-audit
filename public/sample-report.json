@@ -1,0 +1,863 @@
+{
+  "wallet": "41xqFcw6vXW4wfoFNVWASmAaYkHejyKfUPCyu2xAojXc",
+  "generatedAt": "2026-12-15T05:01:38.511Z",
+  "source": "CoinGecko onchain data (GeckoTerminal public API, no key)",
+  "scanned": 25,
+  "swaps": [
+    {
+      "signature": "2cTpVApeQxNhUEFsrAcx7tTUv7XAqHV5xmwMf3RtWWsekGgW6ZFzL2jRSmXnkcaHUFBCNRNBGsnYzjw52tkPrVNk",
+      "time": 1797309795,
+      "side": "buy",
+      "token": {
+        "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+        "symbol": "Punch"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 9.1925
+      },
+      "got": {
+        "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+        "symbol": "Punch",
+        "amount": 353168.49409
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "A6KHMiFzn9AM7VKBtVP4fZNY9bCo2jP63R9dphaW1vrq",
+        "name": "Punch / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 264538.5248,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.0014371464754184824,
+      "marketPrice": 0.0013985502718316372,
+      "band": {
+        "low": 0.0013985502718316372,
+        "high": 0.00142852479901785
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 15,
+        "candleTime": 1797309720
+      },
+      "solUsd": 55.21401756979022,
+      "notionalUsd": 507.55485651029664,
+      "bps": 275.97294401363826,
+      "costUsd": 13.6309630983572,
+      "poolFillPrice": 0.0014142167518894722,
+      "outsidePoolUsd": 8.098055928640662,
+      "vsBand": "worse-than-range",
+      "confidence": "high"
+    },
+    {
+      "signature": "hGKCaktofLDHnLkSdmqEEnmiVEH7YUuCcrFm2SDCapnoFwRgAvEcPrBTET6hFXTtZ4kVBxwDbgPqNaaAoqLt3MQ",
+      "time": 1797309743,
+      "side": "sell",
+      "token": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT"
+      },
+      "gave": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT",
+        "amount": 1445738.920329
+      },
+      "got": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 2.899974182
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "AYzvYWV6Q2pHWs18JRAesCZUzxRp6JVg8WavWbVmk1Gs",
+        "name": "SANTAHAT / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 27713.0164,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00011076157363641454,
+      "marketPrice": 0.00011362155827302078,
+      "band": {
+        "low": 0.00011223927114258223,
+        "high": 0.00011362155827302078
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 23,
+        "candleTime": 1797309660
+      },
+      "solUsd": 55.21853224659191,
+      "notionalUsd": 164.26710898373562,
+      "bps": 251.71144279978907,
+      "costUsd": 4.134791100684623,
+      "poolFillPrice": 0.00011302731414872452,
+      "outsidePoolUsd": 3.275669242012692,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    },
+    {
+      "signature": "2huyccnZaRSKkmbZDN6Qm2FSZ7sAeLQaWJctTtnCTkKQ2xcJm1sF1VbWdLrbkih6MtbQZM3Ss8CRjcrLbhw9ZiPF",
+      "time": 1797306507,
+      "side": "sell",
+      "token": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI"
+      },
+      "gave": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI",
+        "amount": 893184.406723
+      },
+      "got": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 1.792989979
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "CHHqjAKpGkg8Qqe4GrXrfQWc2JZu7KJh11GrGAU4WYN6",
+        "name": "BI / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 28984.5091,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00011100929823470456,
+      "marketPrice": 0.00011558755065317248,
+      "band": {
+        "low": 0.00011071703971233046,
+        "high": 0.00011689482284590445
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 27,
+        "candleTime": 1797306420
+      },
+      "solUsd": 55.29968117267496,
+      "notionalUsd": 103.24099785471857,
+      "bps": 396.0852524858183,
+      "costUsd": 4.089223670217407,
+      "poolFillPrice": 0.00011331620383654299,
+      "outsidePoolUsd": 2.0604921113440255,
+      "vsBand": "inside",
+      "confidence": "medium"
+    },
+    {
+      "signature": "3F5QucgteQp3ky9FKoTye3vxeLqLJexhkvUxnpaGDfMStKFV7sDZmkMdHjZoNeHZwi5i4sDgU6w3oHmTq5vScb5h",
+      "time": 1797306047,
+      "side": "buy",
+      "token": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 3.0315
+      },
+      "got": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT",
+        "amount": 1445738.920329
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "AYzvYWV6Q2pHWs18JRAesCZUzxRp6JVg8WavWbVmk1Gs",
+        "name": "SANTAHAT / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 27713.0164,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00011597724450432115,
+      "marketPrice": 0.00011124204025199015,
+      "band": {
+        "low": 0.00011117257324994583,
+        "high": 0.00011390826638674881
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 47,
+        "candleTime": 1797305940
+      },
+      "solUsd": 55.31018184146783,
+      "notionalUsd": 167.67281625240972,
+      "bps": 425.666793022188,
+      "costUsd": 6.84586908330229,
+      "poolFillPrice": 0.00011369419799548378,
+      "outsidePoolUsd": 3.300689194747435,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    },
+    {
+      "signature": "e5pz7zy7M5YHrEj4WdrZ12EPFQ2hB9ftXKGPobzpbxZUbbXdZhzpUoHA3DAjvKwtb1AFMpeRCjYARtdzyfx61Rf",
+      "time": 1797305987,
+      "side": "buy",
+      "token": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 2.0215
+      },
+      "got": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI",
+        "amount": 893184.406723
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "CHHqjAKpGkg8Qqe4GrXrfQWc2JZu7KJh11GrGAU4WYN6",
+        "name": "BI / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 28984.5091,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00012517980883847886,
+      "marketPrice": 0.00012095444151867977,
+      "band": {
+        "low": 0.00011660444460975061,
+        "high": 0.00012653450847549075
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 47,
+        "candleTime": 1797305880
+      },
+      "solUsd": 55.30974686673029,
+      "notionalUsd": 111.8086532910953,
+      "bps": 349.33544124103435,
+      "costUsd": 3.7740322027215143,
+      "poolFillPrice": 0.00012268525452655595,
+      "outsidePoolUsd": 2.2280970131331643,
+      "vsBand": "inside",
+      "confidence": "medium"
+    },
+    {
+      "signature": "5dthiZ8LDp7qAcbziuQpcXJ5EkZpJcuCEoHiDrSBDtUsF6TkQ8U6JvGUSJGcPPvGwp86GD3cG3R6LmZv8ydsgzkD",
+      "time": 1797305932,
+      "side": "sell",
+      "token": {
+        "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+        "symbol": "Punch"
+      },
+      "gave": {
+        "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+        "symbol": "Punch",
+        "amount": 347037.732833
+      },
+      "got": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 9.527783747
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "A6KHMiFzn9AM7VKBtVP4fZNY9bCo2jP63R9dphaW1vrq",
+        "name": "Punch / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 264538.5248,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.0015184399800893453,
+      "marketPrice": 0.0015630581149350343,
+      "band": {
+        "low": 0.001536180530991302,
+        "high": 0.0015630581149350343
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 52,
+        "candleTime": 1797305820
+      },
+      "solUsd": 55.30729728192183,
+      "notionalUsd": 542.4401444932771,
+      "bps": 285.454100646434,
+      "costUsd": 15.48417636008503,
+      "poolFillPrice": 0.0015434234393239688,
+      "outsidePoolUsd": 8.670203051109386,
+      "vsBand": "worse-than-range",
+      "confidence": "high"
+    },
+    {
+      "signature": "2YEwyUUqW9LkM43nXY7rgaibp4FQAFqzmrAZYWmbCQLqhAKB4o5mrXtzpgcW35wjzLWtqAEELKPTroV3YxF9Uap2",
+      "time": 1797302677,
+      "side": "buy",
+      "token": {
+        "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+        "symbol": "Punch"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 9.2935
+      },
+      "got": {
+        "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+        "symbol": "Punch",
+        "amount": 347037.732833
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "A6KHMiFzn9AM7VKBtVP4fZNY9bCo2jP63R9dphaW1vrq",
+        "name": "Punch / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 264538.5248,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.0014858275173109288,
+      "marketPrice": 0.00144369471689009,
+      "band": {
+        "low": 0.00144369471689009,
+        "high": 0.0014636275903177293
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 37,
+        "candleTime": 1797302580
+      },
+      "solUsd": 55.48374810227254,
+      "notionalUsd": 515.6382129884698,
+      "bps": 291.8400956096767,
+      "costUsd": 14.621671535953169,
+      "poolFillPrice": 0.001462123679176344,
+      "outsidePoolUsd": 8.226126245666816,
+      "vsBand": "worse-than-range",
+      "confidence": "high"
+    },
+    {
+      "signature": "4NmsW5z8qhu1EcV22bRfS15KySqmDZqKrRoqzCYhwk1J2ANzGLivRPa2hHaFPTo9tNdXLDc3AKScQrPu5BnZLuYM",
+      "time": 1797302545,
+      "side": "sell",
+      "token": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI"
+      },
+      "gave": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI",
+        "amount": 519511.550697
+      },
+      "got": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 1.365080257
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "CHHqjAKpGkg8Qqe4GrXrfQWc2JZu7KJh11GrGAU4WYN6",
+        "name": "BI / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 28984.5091,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.0001458205393183539,
+      "marketPrice": 0.0001513073766336726,
+      "band": {
+        "low": 0.00014677229548038515,
+        "high": 0.00015366892491564573
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 25,
+        "candleTime": 1797302460
+      },
+      "solUsd": 55.495238551934385,
+      "notionalUsd": 78.60592986685427,
+      "bps": 362.62854048436543,
+      "costUsd": 2.850475362103367,
+      "poolFillPrice": 0.000148814042425166,
+      "outsidePoolUsd": 1.5551594410362242,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    },
+    {
+      "signature": "42VgmDp7TvM9HgsggqNv52AiecCdNBr8i1sBiuwDS4cTjvNx1qAdD3SBrnRf7MFyjArFi9tPhVS7odboNz1xgryi",
+      "time": 1797302518,
+      "side": "sell",
+      "token": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT"
+      },
+      "gave": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT",
+        "amount": 1751480.974719
+      },
+      "got": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 4.085648383
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "AYzvYWV6Q2pHWs18JRAesCZUzxRp6JVg8WavWbVmk1Gs",
+        "name": "SANTAHAT / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 27713.0164,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.0001294784582681417,
+      "marketPrice": 0.00013441879346530247,
+      "band": {
+        "low": 0.00013071352903761379,
+        "high": 0.00013441879346530247
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 118,
+        "candleTime": 1797302340
+      },
+      "solUsd": 55.50625874615267,
+      "notionalUsd": 235.43195939915992,
+      "bps": 367.53307106836996,
+      "costUsd": 8.652903106561695,
+      "poolFillPrice": 0.00013210724869098283,
+      "outsidePoolUsd": 4.604276412129718,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    },
+    {
+      "signature": "3Sidk2KAtfvFk6JHp7xcgcL1bKsLjMpq6QvWSUqSBT1Mgjh7Ks6Vu6nuDDhTaF2zmDdBDyjPdQSYuUzLtcBCncJ7",
+      "time": 1797300076,
+      "side": "buy",
+      "token": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 1.0115
+      },
+      "got": {
+        "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+        "symbol": "BI",
+        "amount": 519511.550697
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "CHHqjAKpGkg8Qqe4GrXrfQWc2JZu7KJh11GrGAU4WYN6",
+        "name": "BI / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 28984.5091,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00010813919717836369,
+      "marketPrice": 0.00010279205973669065,
+      "band": {
+        "low": 0.00010247681626087836,
+        "high": 0.00010728955460278833
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 16,
+        "candleTime": 1797300000
+      },
+      "solUsd": 55.54084233046007,
+      "notionalUsd": 56.179562017260366,
+      "bps": 520.189735994212,
+      "costUsd": 2.777899664113548,
+      "poolFillPrice": 0.00010590563973844673,
+      "outsidePoolUsd": 1.1603588891820815,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    },
+    {
+      "signature": "46HKm3CPLm11dUEGvaFMS6mzgrGWLNcNr3fyGqH1xQq2aQDFWqx24q1qSWVymsJMBJWSv1Jwtm4DkVDSy4cy7voP",
+      "time": 1797299447,
+      "side": "buy",
+      "token": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 1.0115
+      },
+      "got": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT",
+        "amount": 433163.491028
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "AYzvYWV6Q2pHWs18JRAesCZUzxRp6JVg8WavWbVmk1Gs",
+        "name": "SANTAHAT / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 27713.0164,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00012968943945040664,
+      "marketPrice": 0.00012423296810902846,
+      "band": {
+        "low": 0.00012423296810902846,
+        "high": 0.00012736354961007652
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 47,
+        "candleTime": 1797299340
+      },
+      "solUsd": 55.538042849038625,
+      "notionalUsd": 56.176730341802575,
+      "bps": 439.21282928614414,
+      "costUsd": 2.3635441749256145,
+      "poolFillPrice": 0.00012701077325053337,
+      "outsidePoolUsd": 1.160300402435821,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    },
+    {
+      "signature": "2a3VRq1smBCbDdaN4w42BMzy7oubjDzmBoiVgxhwavAg56sZKhT6WxC6VMpQ3dCbgTqtVmtgnoH8HQQ9m4TmuBWn",
+      "time": 1797299415,
+      "side": "buy",
+      "token": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 3.0315
+      },
+      "got": {
+        "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+        "symbol": "SANTAHAT",
+        "amount": 1318317.483691
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "AYzvYWV6Q2pHWs18JRAesCZUzxRp6JVg8WavWbVmk1Gs",
+        "name": "SANTAHAT / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 27713.0164,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00012771094897829884,
+      "marketPrice": 0.00012423296810902846,
+      "band": {
+        "low": 0.00012423296810902846,
+        "high": 0.00012736354961007652
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 15,
+        "candleTime": 1797299340
+      },
+      "solUsd": 55.538042849038625,
+      "notionalUsd": 168.3635768968606,
+      "bps": 279.9563531491933,
+      "costUsd": 4.585082987901956,
+      "poolFillPrice": 0.00012519692101142167,
+      "outsidePoolUsd": 3.3142870232222874,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    },
+    {
+      "signature": "642H5JemJKB3jYXg8f3Z935XNtBrvrXAsZn1bsp92CdkGf2GS6t2n4UEmrudY5McMQFPAvfBkVn1gjhqjDuVRjvc",
+      "time": 1797299393,
+      "side": "sell",
+      "token": {
+        "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+        "symbol": "BEAT"
+      },
+      "gave": {
+        "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+        "symbol": "BEAT",
+        "amount": 1700811.737333
+      },
+      "got": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 8.945462612
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "12y22NrWKkEM7evms59xr8VFcBoLu1aqspmtv77DQXv2",
+        "name": "BEAT / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 55793.3627,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.0002921008818011417,
+      "marketPrice": 0.000306009212543693,
+      "band": {
+        "low": 0.00029518628308353113,
+        "high": 0.00031503101082519183
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 53,
+        "candleTime": 1797299280
+      },
+      "solUsd": 55.53749758969996,
+      "notionalUsd": 520.4640604263417,
+      "bps": 454.50692895611434,
+      "costUsd": 23.655452173640583,
+      "poolFillPrice": 0.0002975157114921171,
+      "outsidePoolUsd": 9.209605894070151,
+      "vsBand": "worse-than-range",
+      "confidence": "high"
+    },
+    {
+      "signature": "2PWrWoUsMw5jDtYVNixDSDGmKBWwtWUjmZAkYDEEhPr7qAYDpFptvtADdiiiTCNHdhaq87WqGXV34RZKaB62GGQm",
+      "time": 1797289930,
+      "side": "buy",
+      "token": {
+        "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+        "symbol": "BEAT"
+      },
+      "gave": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 3.71002105
+      },
+      "got": {
+        "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+        "symbol": "BEAT",
+        "amount": 790011.286176
+      },
+      "venue": "PumpSwap",
+      "pool": {
+        "address": "12y22NrWKkEM7evms59xr8VFcBoLu1aqspmtv77DQXv2",
+        "name": "BEAT / SOL",
+        "dex": "pumpswap",
+        "reserveUsd": 55793.3627,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.0002592185241352913,
+      "marketPrice": 0.00025438634203527315,
+      "band": {
+        "low": 0.00025032508871019606,
+        "high": 0.00025946582877393426
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 10,
+        "candleTime": 1797289860
+      },
+      "solUsd": 55.19795087221028,
+      "notionalUsd": 204.78555965276598,
+      "bps": 189.954463017048,
+      "costUsd": 3.817478395871973,
+      "outsidePoolUsd": null,
+      "vsBand": "inside",
+      "confidence": "high"
+    },
+    {
+      "signature": "3eZ8BreVJ8WxJxa85mYMiDh1pyXQkdhbP6PjGTSBdqnPwjQwxcaNLGy2QrtwiHhSPyEowvpkXnfktkefRoQbzvtP",
+      "time": 1797289912,
+      "side": "sell",
+      "token": {
+        "mint": "5yRkPBvmENw8xZ8ckW2PhTsc4i9PDq1Qn9cwMJksETCH",
+        "symbol": "ORDILINK"
+      },
+      "gave": {
+        "mint": "5yRkPBvmENw8xZ8ckW2PhTsc4i9PDq1Qn9cwMJksETCH",
+        "symbol": "ORDILINK",
+        "amount": 1103683.53576
+      },
+      "got": {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": 1.783359695
+      },
+      "venue": "PumpSwap + Meteora DLMM",
+      "pool": {
+        "address": "52Kh39tk2Y6vSEg4L74vM67gBuh1ox2jp4MnPhrzcvPW",
+        "name": "ORDILINK / WBTC",
+        "dex": "pumpswap",
+        "reserveUsd": 28988.1033,
+        "tradedHere": true
+      },
+      "priced": true,
+      "notes": [],
+      "fillPrice": 0.00008912036192812709,
+      "marketPrice": 0.00009212533001212432,
+      "band": {
+        "low": 0.00009036364424445785,
+        "high": 0.00009212533001212432
+      },
+      "reference": {
+        "basis": "prev-close",
+        "ageSec": 52,
+        "candleTime": 1797289800
+      },
+      "solUsd": 55.154704032405654,
+      "notionalUsd": 101.67720996083823,
+      "bps": 326.1826127083345,
+      "costUsd": 3.316533799792012,
+      "outsidePoolUsd": null,
+      "vsBand": "worse-than-range",
+      "confidence": "medium"
+    }
+  ],
+  "skipped": [
+    {
+      "signature": "3u8AdCFwfoLRXFUNgfgfZh5o7MdBAfb6iz667mhCQUYBXxXSh9494qbTBxNyoRAkE1DCQkCZzaTy78eqx1CTA3iL",
+      "reason": "no token balance change (transfer, vote or other)"
+    },
+    {
+      "signature": "KGNnPk8VZqKvL3x9WHGmDJmERTNmm4o2NKfYfKXxodyA4faXe1n6e7hGnbtkQ4cxJZ48Vm2v5ThuDAhZXhQ3top",
+      "reason": "no token balance change (transfer, vote or other)"
+    },
+    {
+      "signature": "4CFv2N5UKcQ46UJCoNxok22fpWPD5RwnxhX5vU4FQ4xGYXQAcRA5Lmzx2K4S26kwhAtpajqDbBkb4UwytRcqsfLk",
+      "reason": "no token balance change (transfer, vote or other)"
+    },
+    {
+      "signature": "2aULaid2UeKMcj8DKsPAuuPfdSzsJYVmdWWccir6J1iHHrGn7GQUrHhSJRAELnEuMpyrd1TCmErTfBRhHri8C9kc",
+      "reason": "no token balance change (transfer, vote or other)"
+    },
+    {
+      "signature": "4jacTptXwmGTjPUeZ2U9YzCTchKpt2Ln3thDMxkMJwFeJdx9t9BR1jj3vX2MVDCZNnhWWQQmEcFMtVRTmeEUmu4Y",
+      "reason": "no token balance change (transfer, vote or other)"
+    },
+    {
+      "signature": "3jbBdsDdmXpdT9o7Fyn9xjZG8jK7iAWsz51s6EMAujSLhYZjCZCxZe37bpHXXPM7U3aYSrhkFi6RUo6y9JRxvHfv",
+      "reason": "no token balance change (transfer, vote or other)"
+    },
+    {
+      "signature": "2fi9w6VsT9za1vGcNFpDSmBAzgbknmc6iTi4xQsZJR9uXgZdrCA6bZwDaiHXWemB2saAYHghaSodsqDiBZtFBBZK",
+      "reason": "not a simple swap (1 tokens in, 0 out)"
+    },
+    {
+      "signature": "3ELPRLiutWeGjKeNpE5W6fZeu56fc8tRG6ZnicwoNaJZ6RR6ESZsFgNfL9Zbk1b44Qe39RA1XPX3AamUv2N5eRSJ",
+      "reason": "not a simple swap (1 tokens in, 0 out)"
+    },
+    {
+      "signature": "4V98d6X8XzM6bTJPbDdt99WdunpVeFLiknUS7XpsP2RUTug9uhtdeqCuddMscbEyjn58K4U8vtSXupZ5S2ZkhGKZ",
+      "reason": "not a simple swap (1 tokens in, 0 out)"
+    },
+    {
+      "signature": "5umkYiV9hfChSbGyjE6zFLgZv1fwZm6uR1EShh1rRiuNP1UxMccpMskJEKu8YGni4RXaW2jXi6UZn5whNsEgXahP",
+      "reason": "no token balance change (transfer, vote or other)"
+    }
+  ],
+  "totals": {
+    "swaps": 15,
+    "priced": 15,
+    "notPriced": 0,
+    "outliers": 0,
+    "notionalUsd": 3534.307378935887,
+    "costUsd": 114.60009671623197,
+    "avgBps": 324.25050916407815,
+    "split": {
+      "swaps": 13,
+      "costUsd": 107.46608452056799,
+      "outsidePoolUsd": 56.86332084873047,
+      "inPoolUsd": 50.60276367183752
+    },
+    "costUsdHighMedium": 114.60009671623197,
+    "networkFeesSol": 0.019751253
+  },
+  "byToken": [
+    {
+      "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+      "symbol": "Punch",
+      "swaps": 3,
+      "notionalUsd": 1565.6332139920435,
+      "costUsd": 43.7368109943954,
+      "avgBps": 279.35541098336506
+    },
+    {
+      "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+      "symbol": "BEAT",
+      "swaps": 2,
+      "notionalUsd": 725.2496200791077,
+      "costUsd": 27.472930569512556,
+      "avgBps": 378.80654893022773
+    },
+    {
+      "mint": "4it4auVMDWy5Bf4VhvYPhfV4LERvei5sTmyeKm5fj1Ru",
+      "symbol": "SANTAHAT",
+      "swaps": 5,
+      "notionalUsd": 791.9121918739684,
+      "costUsd": 26.582190453376178,
+      "avgBps": 335.67093329466877
+    },
+    {
+      "mint": "DTpb42Q9HCnYwWMm1eoEE2CV3BgMD5DpkkSjhWw6pump",
+      "symbol": "BI",
+      "swaps": 4,
+      "notionalUsd": 349.8351430299285,
+      "costUsd": 13.491630899155837,
+      "avgBps": 385.65682058996646
+    },
+    {
+      "mint": "5yRkPBvmENw8xZ8ckW2PhTsc4i9PDq1Qn9cwMJksETCH",
+      "symbol": "ORDILINK",
+      "swaps": 1,
+      "notionalUsd": 101.67720996083823,
+      "costUsd": 3.316533799792012,
+      "avgBps": 326.1826127083346
+    }
+  ],
+  "byVenue": [
+    {
+      "venue": "PumpSwap",
+      "swaps": 14,
+      "notionalUsd": 3432.6301689750485,
+      "costUsd": 111.28356291643996,
+      "avgBps": 324.19327873491306
+    },
+    {
+      "venue": "PumpSwap + Meteora DLMM",
+      "swaps": 1,
+      "notionalUsd": 101.67720996083823,
+      "costUsd": 3.316533799792012,
+      "avgBps": 326.1826127083346
+    }
+  ],
+  "worst": [
+    "642H5JemJKB3jYXg8f3Z935XNtBrvrXAsZn1bsp92CdkGf2GS6t2n4UEmrudY5McMQFPAvfBkVn1gjhqjDuVRjvc",
+    "5dthiZ8LDp7qAcbziuQpcXJ5EkZpJcuCEoHiDrSBDtUsF6TkQ8U6JvGUSJGcPPvGwp86GD3cG3R6LmZv8ydsgzkD",
+    "2YEwyUUqW9LkM43nXY7rgaibp4FQAFqzmrAZYWmbCQLqhAKB4o5mrXtzpgcW35wjzLWtqAEELKPTroV3YxF9Uap2",
+    "2cTpVApeQxNhUEFsrAcx7tTUv7XAqHV5xmwMf3RtWWsekGgW6ZFzL2jRSmXnkcaHUFBCNRNBGsnYzjw52tkPrVNk",
+    "42VgmDp7TvM9HgsggqNv52AiecCdNBr8i1sBiuwDS4cTjvNx1qAdD3SBrnRf7MFyjArFi9tPhVS7odboNz1xgryi"
+  ],
+  "usage": {
+    "rpcCalls": 26,
+    "coingeckoCalls": 0
+  },
+  "method": [
+    "Fill = what the wallet gave and got, from pre/post balances of the wallet and its token accounts. Network fee and token-account rent are excluded; DEX, protocol, bot and tip fees paid inside the swap are included (they are part of the price you got).",
+    "Market = close of the last 1-minute CoinGecko onchain candle before the swap's minute (arrival price), in USD. The swap's own minute is not used, since it can contain the swap itself.",
+    "Split (single-pool SOL swaps only): SOL that reached or left the pool's vault is compared with the wallet's SOL leg; the gap was paid outside the pool (protocol, creator, bot fees, tips). The rest is price impact and LP fee inside the pool.",
+    "SOL legs are converted at the same kind of reference from the SOL/USDC pool; USDC and USDT are taken at $1.",
+    "Slippage (bps) is signed: positive = worse than market (a cost), negative = better than market.",
+    "Not priced: no candle in the 15 minutes before the swap, or CoinGecko lists no pool. Nothing is estimated in their place.",
+    "Fills more than 50% from market are shown but left out of totals as likely pricing gaps."
+  ]
+}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fill Audit by Akratos: the hidden cost of your Solana swaps</title>
+  <meta name="description" content="Paste a Solana wallet. See what every swap cost you against the market price that minute, priced with CoinGecko onchain data." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">FILL<span>AUDIT</span> <small>by Akratos</small></div>
+    <a class="cg" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>What did your swaps really cost?</h1>
+      <p class="lead">Every memecoin swap pays more than the chart price: price impact, pool fees, bot fees, tips. Fill Audit reads a wallet's recent swaps on Solana and compares each fill with the market price that minute from CoinGecko's onchain candles.</p>
+      <form id="form" autocomplete="off">
+        <input id="wallet" name="wallet" placeholder="Solana wallet address" spellcheck="false" aria-label="Solana wallet address" />
+        <select id="limit" aria-label="Transactions to scan">
+          <option value="25">last 25 tx</option>
+          <option value="50">last 50 tx</option>
+        </select>
+        <button type="submit" id="go">Audit</button>
+        <button type="button" id="phantom" class="ghost">Use Phantom wallet</button>
+      </form>
+      <p class="samples">Try: <a href="#" data-wallet="41xqFcw6vXW4wfoFNVWASmAaYkHejyKfUPCyu2xAojXc">a trading-bot user</a> · <a href="#" data-wallet="53FuyLA1aMkQZwh6nZp45w9GE1qwaoS5XXnFfLdrYini">a Jupiter user</a> · <a href="/?sample=1">recorded sample report</a></p>
+      <p class="hint">Read-only. Connecting Phantom only reads your public address; nothing is signed.</p>
+    </section>
+
+    <section id="status" class="status" hidden></section>
+
+    <section id="report" hidden>
+      <div id="sampleBanner" class="banner" hidden></div>
+      <div class="headline">
+        <div id="headline" class="big"></div>
+        <div id="subline" class="sub"></div>
+      </div>
+
+      <div class="cards">
+        <div class="card"><div class="k">Volume priced</div><div class="v num" id="kNotional"></div></div>
+        <div class="card"><div class="k">Average slippage</div><div class="v num" id="kBps"></div></div>
+        <div class="card"><div class="k">Paid outside the pool</div><div class="v num" id="kOutside"></div><div class="s" id="kOutsideSub"></div></div>
+        <div class="card"><div class="k">Lost inside the pool</div><div class="v num" id="kInside"></div><div class="s">price impact + LP fee</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h2>Slippage per swap</h2><span class="legend"><i class="red"></i>cost <i class="green"></i>better than market</span></div>
+        <div id="chart" class="chart"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="panel">
+          <div class="panel-h"><h2>By token</h2></div>
+          <table class="t" id="byToken"></table>
+        </div>
+        <div class="panel">
+          <div class="panel-h"><h2>By route</h2></div>
+          <table class="t" id="byVenue"></table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h2>Every swap</h2><span class="muted" id="countNote"></span></div>
+        <div class="scroll"><table class="t swaps" id="swaps"></table></div>
+        <p class="foot">Market = close of the last 1-minute candle before the swap. Range = low–high of the swap's own minute; a fill outside it was worse (or better) than every trade in that pool that minute. Prices in USD. <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a>.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h"><h2>How these numbers are made</h2></div>
+        <ul id="method" class="method"></ul>
+        <details id="skippedBox"><summary id="skippedSummary"></summary><ul id="skipped" class="method"></ul></details>
+        <p class="muted" id="sourceNote"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Fill Audit by Akratos · built for CoinGecko × Superteam "Long Tail" · not financial advice</span>
+    <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko</a>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

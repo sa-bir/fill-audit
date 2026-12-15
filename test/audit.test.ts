@@ -68,6 +68,7 @@ describe("CoinGecko request plan", () => {
     const c = counting(fixtureHttp("wallet-53fu.json"));
     const r = await runAudit("53FuyLA1aMkQZwh6nZp45w9GE1qwaoS5XXnFfLdrYini", cfg, c.http, { limit: 40 });
     expect(r.totals.priced).toBe(22);
+    expect(c.gets).toHaveLength(12); // was 14; inside the Worker's plan of 14 CoinGecko calls per audit
     expect(c.gets.filter((u) => /\/tokens\/[^/]+\/pools/.test(u)).map((u) => u.split("/tokens/")[1].slice(0, 4))).toEqual(["Dfh5"]);
   });
   it("reports progress up to done", async () => {

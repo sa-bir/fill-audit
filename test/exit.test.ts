@@ -1,7 +1,7 @@
 // The exit check end to end on recorded CoinGecko and Jupiter responses (test/fixtures/radar).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { exitCheck, ExitInputError, validateExit } from "../src/exit";
+import { exitCheck, ExitInputError, ExitUpstreamError, parseUsd, validateExit } from "../src/exit";
 import { DEMO_BASE_URL, PRO_BASE_URL } from "../src/radar/coingecko.js";
 import { JUPITER_BASE_URL, USDC_MINT, WSOL_MINT, type FetchLike } from "../src/radar/types.js";
 
@@ -61,5 +61,23 @@ describe("exit check", () => {
     expect(() => validateExit(MID, 0)).toThrow(/Size/);
     expect(() => validateExit(MID, 1_000_000)).toThrow(/Size/);
     expect(() => validateExit(MID, 200)).not.toThrow();
+  });
+
+  it("reads the size only from plain digits with at most two decimals", () => {
+    expect(parseUsd(null)).toBe(200);
+    expect(parseUsd("200")).toBe(200);
+    expect(parseUsd("2.5")).toBe(2.5);
+    expect(parseUsd("12.34")).toBe(12.34);
+    for (const bad of ["0x64", "2e2", " 200", "200 ", "", "1.234", "-5", "1e3", "Infinity", "123456"]) expect(parseUsd(bad), bad).toBeNaN();
+    expect(() => validateExit(MID, parseUsd("0x64"))).toThrow(/Size/);
+  });
+
+  it("without a key it says the exit check needs one, as an upstream error and with no request", async () => {
+    const { fetch, calls } = stub();
+    const err = await exitCheck(MID, 200, { fetch, now: () => NOW }).catch((e) => e);
+    expect(err).toBeInstanceOf(ExitUpstreamError);
+    expect(err.status).toBe(503);
+    expect(err.message).toMatch(/needs a CoinGecko API key/);
+    expect(calls).toHaveLength(0);
   });
 });

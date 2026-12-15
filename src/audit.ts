@@ -3,10 +3,16 @@
 import { parseSwap, toUnits, QUOTE_MINTS, STABLE_MINTS, WSOL_MINT, type ParsedSwap, type RpcTransaction } from "./parse";
 import { measureFill, referenceAt, timeWindows, type Candle, type Reference } from "./price";
 import { buildTips, type Tip } from "./tips";
-import { CoinGecko, Solana, type Config, type Http, type PoolInfo, type Usage } from "./sources";
+import { AuditFailure, CoinGecko, RequestBudgetError, Solana, type Config, type Http, type PoolInfo, type Usage } from "./sources";
 
 export interface AuditOptions {
   limit: number; // signatures to scan
+  /**
+   * Most CoinGecko requests this audit may plan (default: no cap). The Worker sets it so that one audit
+   * stays inside the hosting plan's request limit. Tokens that do not fit are reported as
+   * NOT_PRICED_BUDGET, most-traded tokens first; nothing is estimated in their place.
+   */
+  maxCoingeckoCalls?: number;
   /** Called as the audit moves on, for a progress line on the page. */
   onProgress?: (p: Progress) => void;
 }
@@ -78,11 +84,17 @@ export interface Report {
   method: string[];
 }
 
+/** Why a swap has no price when the audit ran out of requests (not a statement about the market). */
+export const NOT_PRICED_BUDGET = "not priced (request budget)";
+/** Why a transaction was not read when the audit ran out of requests. */
+export const NOT_READ_BUDGET = "not read (request budget)";
+
 /** A fill this far from the market is more likely a pricing problem than real slippage. */
 export const OUTLIER_BPS = 5000;
 const LOW_LIQUIDITY_USD = 10_000;
 const MEDIUM_LIQUIDITY_USD = 50_000;
 const MAX_SIGNATURES = 50;
+// The command line may scan up to 50; the Worker clamps to 25 (src/index.ts), which is what fits its request budget.
 /** A pool the swap traded in is used as the reference only if CoinGecko shows at least this much liquidity. */
 const TRADED_POOL_MIN_USD = 5_000;
 
@@ -119,7 +131,8 @@ export async function runAudit(wallet: string, cfg: Config, http: Http, opts: Au
           fetched[i] = await sol.transaction(ok[i].signature);
           if (!fetched[i]) skipped.push({ signature: ok[i].signature, reason: "transaction not found by RPC" });
         } catch (e) {
-          skipped.push({ signature: ok[i].signature, reason: (e as Error).message });
+          if (e instanceof AuditFailure) throw e;
+          skipped.push({ signature: ok[i].signature, reason: e instanceof RequestBudgetError ? NOT_READ_BUDGET : (e as Error).message });
         }
         progress({ stage: "transactions", done: ++got, total: ok.length });
       }
@@ -135,7 +148,7 @@ export async function runAudit(wallet: string, cfg: Config, http: Http, opts: Au
     else skipped.push({ signature: r.signature, reason: r.reason });
   }
 
-  const report = await priceSwaps(wallet, swaps, skipped, sigs.length, cg, cfg, usage, progress);
+  const report = await priceSwaps(wallet, swaps, skipped, sigs.length, cg, cfg, usage, progress, opts.maxCoingeckoCalls);
   progress({ stage: "done", done: 1, total: 1 });
   return report;
 }
@@ -151,6 +164,7 @@ export async function priceSwaps(
   cfg: Config,
   usage: Usage,
   progress: (p: Progress) => void = () => {},
+  maxCoingeckoCalls = Infinity,
 ): Promise<Report> {
   // Mints that need a market price (stables are taken at $1, SOL comes from the SOL/USD pool).
   const timesByMint = new Map<string, number[]>();
@@ -176,6 +190,21 @@ export async function priceSwaps(
   const plannedCandles = mints.reduce((a, m) => a + timeWindows(timesByMint.get(m)!).length, 0);
   let calls = 0;
   let planned = plannedCandles;
+  // Request budget: every planned CoinGecko request is reserved here before it is made, in a fixed order
+  // (SOL/USD first, then the pool lookups, then tokens by number of swaps), so the count never passes the cap.
+  let budgetLeft = maxCoingeckoCalls;
+  const reserve = (n: number): boolean => {
+    if (n > budgetLeft) return false;
+    budgetLeft -= n;
+    return true;
+  };
+  const overBudget = (mint: string, pool: PoolInfo | null, tradedHere: boolean): Series => ({
+    pool,
+    candles: [],
+    symbol: mint === WSOL_MINT ? "SOL" : short(mint),
+    tradedHere,
+    error: NOT_PRICED_BUDGET,
+  });
   const tick = () => progress({ stage: "candles", done: calls, total: planned });
 
   const fetchCandles = async (mint: string, pool: PoolInfo, tradedHere: boolean): Promise<Series> => {
@@ -204,38 +233,44 @@ export async function priceSwaps(
     try {
       series.set(mint, await work());
     } catch (e) {
+      if (e instanceof AuditFailure) throw e;
       const prev = series.get(mint);
       series.set(mint, {
         pool: prev?.pool ?? null,
         candles: [],
         symbol: mint === WSOL_MINT ? "SOL" : short(mint),
         tradedHere: prev?.tradedHere ?? false,
-        error: (e as Error).message,
+        error: e instanceof RequestBudgetError ? NOT_PRICED_BUDGET : (e as Error).message,
       });
     }
   };
 
-  const tokenMints = mints.filter((m) => m !== WSOL_MINT);
+  // Most-traded tokens first: if the budget runs out, the tokens left unpriced are the ones with the fewest swaps.
+  const swapCount = (m: string) => timesByMint.get(m)!.length;
+  const tokenMints = mints.filter((m) => m !== WSOL_MINT).sort((a, b) => swapCount(b) - swapCount(a));
   const tradedPools = [...new Set(tokenMints.flatMap((m) => [...(candidatesByMint.get(m) ?? [])]))];
   const chunks: string[][] = [];
   for (let i = 0; i < tradedPools.length; i += 30) chunks.push(tradedPools.slice(i, i + 30));
   planned += chunks.length;
   progress({ stage: "pools", done: 0, total: planned });
 
+  const solPool: PoolInfo = { address: cfg.solUsdPool, name: "SOL / USDC", dex: "", reserveUsd: 0, baseMint: WSOL_MINT, quoteMint: "" };
   const solWork = timesByMint.has(WSOL_MINT)
-    ? settle(WSOL_MINT, () =>
-        fetchCandles(WSOL_MINT, { address: cfg.solUsdPool, name: "SOL / USDC", dex: "", reserveUsd: 0, baseMint: WSOL_MINT, quoteMint: "" }, false),
+    ? settle(WSOL_MINT, async () =>
+        reserve(timeWindows(timesByMint.get(WSOL_MINT)!).length) ? fetchCandles(WSOL_MINT, solPool, false) : overBudget(WSOL_MINT, solPool, false),
       )
     : Promise.resolve();
+  const chunkReserved = chunks.map(() => reserve(1));
 
   const tokenWork = (async () => {
     // a. The traded pools, in one request per 30. A failure here only means falling back to b.
     const listed: PoolInfo[] = [];
     await Promise.all(
-      chunks.map(async (c) => {
+      chunks.map(async (c, i) => {
         try {
-          listed.push(...(await cg.poolsMulti(c)));
-        } catch {
+          if (chunkReserved[i]) listed.push(...(await cg.poolsMulti(c)));
+        } catch (e) {
+          if (e instanceof AuditFailure) throw e;
           /* fall back to /tokens/{mint}/pools */
         }
         calls++;
@@ -247,7 +282,12 @@ export async function priceSwaps(
         settle(mint, async () => {
           const candidates = candidatesByMint.get(mint) ?? new Set<string>();
           let pick = choosePool(listed, mint, candidates);
-          if (!(pick.pool && pick.tradedHere && pick.pool.reserveUsd >= TRADED_POOL_MIN_USD)) {
+          const needsLookup = !(pick.pool && pick.tradedHere && pick.pool.reserveUsd >= TRADED_POOL_MIN_USD);
+          // Reserved before the first await, so tokens are served strictly in the order above.
+          if (!reserve((needsLookup ? 1 : 0) + timeWindows(timesByMint.get(mint)!).length)) {
+            return overBudget(mint, needsLookup ? null : pick.pool, needsLookup ? false : pick.tradedHere);
+          }
+          if (needsLookup) {
             // b. Not found (or too thin): the token's top pools, as before.
             planned++;
             const pools = await cg.tokenPools(mint);
@@ -447,7 +487,7 @@ function summarize(
       "Split (single-pool SOL swaps only): SOL that reached or left the pool's vault is compared with the wallet's SOL leg; the gap was paid outside the pool (protocol, creator, bot fees, tips). The rest is price impact and LP fee inside the pool.",
       "SOL legs are converted at the same kind of reference from the SOL/USDC pool; USDC and USDT are taken at $1.",
       "Slippage (bps) is signed: positive = worse than market (a cost), negative = better than market.",
-      "Not priced: no candle in the 15 minutes before the swap, or CoinGecko lists no pool. Nothing is estimated in their place.",
+      "Not priced: no candle in the 15 minutes before the swap, or CoinGecko lists no pool, or the audit's request budget was used up (the row says which). Nothing is estimated in their place.",
       `Fills more than ${OUTLIER_BPS / 100}% from market are shown but left out of totals as likely pricing gaps.`,
     ],
   };

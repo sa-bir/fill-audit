@@ -1,6 +1,7 @@
-// Abuse and quota protection for /api/audit, with no storage binding: everything lives in the
-// Worker isolate's memory. Cloudflare reuses an isolate for many requests, so this holds for a
-// visitor hammering the page from one place; it is not a global guarantee across every data center.
+// Abuse and quota protection for /api/audit and /api/exit, with no storage binding: everything lives in
+// the memory of one Worker isolate. Cloudflare runs several isolates at once and spreads requests over
+// them, so every limit and cache here is best effort: it holds for the requests that reach the same
+// isolate and starts from zero in every other one. It is not a global guarantee.
 
 /** Sliding-window counter per key (visitor IP, or "*" for the whole isolate). */
 export class WindowLimiter {
@@ -56,14 +57,19 @@ export class ResultCache<T> {
     return this.running.get(key);
   }
 
-  /** Runs `work` once per key at a time and keeps its result for the TTL (failures are not kept). */
-  run(key: string, work: () => Promise<T>): Promise<T> {
+  /**
+   * Runs `work` once per key at a time and keeps its result for the TTL. Failures are not kept, and
+   * neither is a result that `keep` turns down (an answer built from partly failed reads).
+   */
+  run(key: string, work: () => Promise<T>, keep: (value: T) => boolean = () => true): Promise<T> {
     const p = work().then(
       (value) => {
         this.running.delete(key);
         this.done.delete(key);
-        this.done.set(key, { at: Date.now(), value });
-        while (this.done.size > this.maxEntries) this.done.delete(this.done.keys().next().value!);
+        if (keep(value)) {
+          this.done.set(key, { at: Date.now(), value });
+          while (this.done.size > this.maxEntries) this.done.delete(this.done.keys().next().value!);
+        }
         return value;
       },
       (e) => {
@@ -73,5 +79,28 @@ export class ResultCache<T> {
     );
     this.running.set(key, p);
     return p;
+  }
+}
+
+/**
+ * Outbound-request budget of one Worker invocation. Cloudflare Workers Free allows 50 subrequests per
+ * invocation (fetch and Cache API calls share the count); one more makes fetch throw "Too many
+ * subrequests". Every outbound request of an audit takes from this budget first and is not made when
+ * its share is used up, so the platform limit cannot be reached.
+ */
+export class RequestBudget {
+  private used = { rpc: 0, coingecko: 0 };
+  constructor(private readonly max: { rpc: number; coingecko: number }) {}
+
+  /** Records one request of this kind if its share allows it; false means: do not make the request. */
+  take(kind: "rpc" | "coingecko"): boolean {
+    if (this.used[kind] >= this.max[kind]) return false;
+    this.used[kind]++;
+    return true;
+  }
+
+  /** Requests made so far, of both kinds. */
+  get total(): number {
+    return this.used.rpc + this.used.coingecko;
   }
 }

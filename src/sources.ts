@@ -82,6 +82,26 @@ export function configFrom(env: Env): Config {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * The transport did not make a request because the invocation's request budget is used up
+ * (a Cloudflare Workers Free invocation may make 50 outbound requests). The audit records it on the
+ * transaction or token concerned as "request budget"; it is never reported as missing market data.
+ */
+export class RequestBudgetError extends Error {
+  constructor(message = "request budget used up") {
+    super(message);
+    this.name = "RequestBudgetError";
+  }
+}
+
+/** A failure that must fail the whole audit: it is never recorded on a single row and never cached. */
+export class AuditFailure extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AuditFailure";
+  }
+}
+
+/**
  * Sliding-window rate gate: at most `perMinute` live requests in any 60 s, at least `gapMs` apart.
  * One gate per API base and key, shared by every audit running in the same process / Worker isolate,
  * so concurrent audits do not add up past the plan's limit. Requests answered from a cache give
@@ -118,7 +138,7 @@ export class RateGate {
 }
 
 const gates = new Map<string, RateGate>();
-function gateFor(cfg: Config): RateGate {
+export function gateFor(cfg: Config): RateGate {
   const key = `${cfg.onchainBase}|${JSON.stringify(cfg.headers)}|${cfg.perMinute}|${cfg.minIntervalMs}`;
   let g = gates.get(key);
   if (!g) gates.set(key, (g = new RateGate(cfg.perMinute, cfg.minIntervalMs)));
@@ -134,6 +154,8 @@ export interface Usage {
 // ---------------- Solana RPC ----------------
 
 export class Solana {
+  /** Highest transaction version asked for; drops to 0 for the rest of the audit once the RPC refuses 1. */
+  private maxVersion = 1;
   constructor(
     private http: Http,
     private url: string,
@@ -163,10 +185,13 @@ export class Solana {
   /** jsonParsed transaction. Asks for versions up to 1 (v1 transactions exist on mainnet); falls back to 0 for RPCs that refuse 1. */
   async transaction(signature: string): Promise<RpcTransaction | null> {
     const params = (v: number) => [signature, { encoding: "jsonParsed", maxSupportedTransactionVersion: v, commitment: "confirmed" }];
+    if (this.maxVersion === 0) return this.call("getTransaction", params(0));
     try {
       return await this.call("getTransaction", params(1));
     } catch (e) {
       if (/maxSupportedTransactionVersion|invalid param/i.test((e as Error).message)) {
+        // Remember it: asking twice per transaction would double the audit's RPC requests.
+        this.maxVersion = 0;
         return this.call("getTransaction", params(0));
       }
       throw e;

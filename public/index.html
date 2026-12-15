@@ -5,6 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Fill Audit by Akratos: the hidden cost of your Solana swaps</title>
   <meta name="description" content="Paste a Solana wallet. See what every swap cost you against the market price that minute, priced with CoinGecko onchain data." />
+  <meta name="theme-color" content="#0b0e13" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Fill Audit by Akratos" />
+  <meta property="og:title" content="Fill Audit: what did your Solana swaps really cost?" />
+  <meta property="og:description" content="Paste a Solana wallet. Every recent swap is compared with the market price that minute from CoinGecko onchain candles: hidden slippage in $ and bps, fees paid outside the pool, worst routes." />
+  <meta property="og:url" content="https://fill-audit.sabirweb3.workers.dev/" />
+  <meta property="og:image" content="https://fill-audit.sabirweb3.workers.dev/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Fill Audit: the hidden cost of your Solana swaps, priced with CoinGecko onchain data" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fill Audit: what did your Solana swaps really cost?" />
+  <meta name="twitter:description" content="Hidden slippage on your last Solana swaps, priced against CoinGecko 1-minute onchain candles." />
+  <meta name="twitter:image" content="https://fill-audit.sabirweb3.workers.dev/og.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -37,6 +52,10 @@
       <div class="headline">
         <div id="headline" class="big"></div>
         <div id="subline" class="sub"></div>
+        <div class="share">
+          <a id="shareX" class="btn" target="_blank" rel="noopener" hidden>Share on X</a>
+          <button type="button" id="copyLink" class="ghost">Copy link</button>
+        </div>
       </div>
 
       <div class="cards">
@@ -44,6 +63,11 @@
         <div class="card"><div class="k">Average slippage</div><div class="v num" id="kBps"></div></div>
         <div class="card"><div class="k">Paid outside the pool</div><div class="v num" id="kOutside"></div><div class="s" id="kOutsideSub"></div></div>
         <div class="card"><div class="k">Lost inside the pool</div><div class="v num" id="kInside"></div><div class="s">price impact + LP fee</div></div>
+      </div>
+
+      <div class="panel" id="tipsPanel" hidden>
+        <div class="panel-h"><h2>Where the cost came from</h2><span class="muted">facts from these swaps, not advice</span></div>
+        <ul id="tips" class="tips"></ul>
       </div>
 
       <div class="panel">

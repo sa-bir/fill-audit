@@ -31,12 +31,9 @@ The first wallet pays almost three times as much per dollar traded. About half o
 
 ## Screenshots
 
-_To add before submission (take them from the deployed URL):_
+![A live audit: headline, cost split and where the cost came from](docs/headline.jpg)
 
-1. `docs/screenshot-hero.png`: the landing page with a wallet pasted and the **Use Phantom wallet** button.
-2. `docs/screenshot-headline.png`: a finished audit showing the headline, the four cards and the slippage chart (use the "trading-bot user" sample link).
-3. `docs/screenshot-table.png`: the "Every swap" table with the minute-range markers. Hover one to show the tooltip, and include a highlighted worst fill.
-4. `docs/screenshot-method.png`: the "How these numbers are made" panel and the "Data by CoinGecko" attribution.
+![Every swap against that minute's CoinGecko candle](docs/swaps.jpg)
 
 ## How the CoinGecko API is used
 

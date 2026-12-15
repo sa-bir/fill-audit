@@ -8,12 +8,17 @@ binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
 [vars]
-# Signatures scanned per audit when the page does not say (max 50).
+# Every limit and cache below lives in the memory of one Worker isolate: best effort, not shared between isolates.
+# Signatures scanned per audit when the request has no ?limit= (1-25; the Worker clamps anything larger to 25,
+# so that one audit fits the 50 outbound requests of a Workers Free invocation).
 AUDIT_DEFAULT_LIMIT = "25"
-# New (uncached) audits one visitor may start per 10 minutes. Repeat audits within 5 minutes are free.
+# New (uncached) audits one visitor may start per 10 minutes. A repeat within 5 minutes on the same isolate is free.
 AUDIT_PER_IP_10MIN = "6"
-# New audits per hour for one Worker isolate, to protect the monthly CoinGecko Demo quota (~10 calls each).
+# New audits per hour for one Worker isolate, to protect the monthly CoinGecko quota (~10 calls each).
 AUDIT_PER_HOUR = "60"
-# New (uncached) exit checks one visitor may start per 10 minutes. Repeats within 60 s are free.
+# New (uncached) exit checks one visitor may start per 10 minutes. A repeat within 60 s on the same isolate is free.
 EXIT_PER_IP_10MIN = "10"
+# New exit checks per hour for one Worker isolate (5 CoinGecko calls each), counted apart from audits.
+EXIT_PER_HOUR = "120"
 # Secrets (never in this file): wrangler secret put COINGECKO_API_KEY / COINGECKO_PRO_API_KEY / SOLANA_RPC_URL
+# COINGECKO_PRO_API_KEY (a paid plan's key, e.g. Analyst) wins over the Demo key; setting it is the whole switch.

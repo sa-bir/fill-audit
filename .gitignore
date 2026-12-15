@@ -10,3 +10,8 @@ dist/
 .DS_Store
 .cache/
 .preview/
+# Private notes and keys: never committed.
+_private/
+*.keypair.json
+*keypair*.json
+id.json
